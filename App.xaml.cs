@@ -67,6 +67,12 @@ public partial class App : System.Windows.Application
             "Выдели любой текст в Discord мышкой — панель оформления появится сама.",
             WinForms.ToolTipIcon.Info);
 
+        bool startInTray = e.Args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
+        if (!startInTray)
+        {
+            OpenStudio();
+        }
+
         _ = CheckUpdatesInBackgroundAsync();
     }
 

@@ -5,26 +5,26 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DiscordTextStudio.Services;
-using Microsoft.Win32;
-using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 
 namespace DiscordTextStudio.UI;
 
 public partial class StudioWindow : Window
 {
-    private static readonly HttpClient WebhookHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient NetHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
 
     public bool AllowClose { get; set; }
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _previewDebounceTimer;
     private readonly Action _shutdownApp;
     private string _embedColorHex = "#5865F2";
+    private CancellationTokenSource? _toastCts;
 
     public StudioWindow(Action shutdownApp)
     {
@@ -70,38 +70,60 @@ public partial class StudioWindow : Window
         }
         _statusTimer.Stop();
         _previewDebounceTimer.Stop();
+        _toastCts?.Cancel();
         base.OnClosing(e);
     }
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void OnCloseWinClick(object sender, RoutedEventArgs e) => Hide();
 
     private void UpdateDiscordStatus()
     {
         bool found = DiscordDetector.FindAnyDiscordWindow() != null;
         if (found)
         {
-            DiscordStatusText.Text = "● Discord подключён";
+            DiscordStatusText.Text = "Discord подключён";
             DiscordStatusText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#57F287"));
+            DiscordStatusDot.Fill = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#57F287"));
         }
         else
         {
-            DiscordStatusText.Text = "○ Discord не запущен";
+            DiscordStatusText.Text = "Discord не найден";
             DiscordStatusText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
+            DiscordStatusDot.Fill = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#6D727B"));
         }
     }
 
-    private void OnTabChanged(object sender, RoutedEventArgs e)
+    private void OnNavChanged(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        PanelFormat.Visibility = TabFormat.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelAnsi.Visibility = TabAnsi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelTemplates.Visibility = TabTemplates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelWebhook.Visibility = TabWebhook.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
-        UIElement? active = TabFormat.IsChecked == true ? PanelFormat
-            : TabAnsi.IsChecked == true ? PanelAnsi
-            : TabTemplates.IsChecked == true ? PanelTemplates
-            : PanelWebhook;
+        DeckFormat.Visibility = NavFormat.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckAnsi.Visibility = NavAnsi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckTemplates.Visibility = NavTemplates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckWebhook.Visibility = NavWebhook.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckProfile.Visibility = NavProfile.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        UIElement? active = NavFormat.IsChecked == true ? DeckFormat
+            : NavAnsi.IsChecked == true ? DeckAnsi
+            : NavTemplates.IsChecked == true ? DeckTemplates
+            : NavWebhook.IsChecked == true ? DeckWebhook
+            : NavProfile.IsChecked == true ? DeckProfile
+            : DeckSettings;
 
         if (active != null) AnimatePanelIn(active);
+    }
+
+    private void OnHeaderProfileClick(object sender, RoutedEventArgs e)
+    {
+        NavProfile.IsChecked = true;
     }
 
     private static void AnimatePanelIn(UIElement panel)
@@ -111,20 +133,38 @@ public partial class StudioWindow : Window
         panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
         if (panel.RenderTransform is TranslateTransform tt)
         {
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
         }
     }
 
-    private async Task ShowToastAsync(string message)
+    private async Task ShowToastAsync(string message, bool isError = false)
     {
-        StudioToastText.Text = message;
-        StudioToast.Visibility = Visibility.Visible;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
-        await Task.Delay(1700);
-        StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(220)));
-        await Task.Delay(230);
-        StudioToast.Visibility = Visibility.Collapsed;
+        _toastCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _toastCts = cts;
+
+        try
+        {
+            StudioToastText.Text = message;
+            var accentHex = isError ? "#F23F43" : "#57F287";
+            var bgHex = isError ? "#2A181B" : "#192820";
+            StudioToast.BorderBrush = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(accentHex));
+            StudioToast.Background = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(bgHex));
+            StudioToastText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(accentHex));
+
+            StudioToast.Visibility = Visibility.Visible;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+
+            await Task.Delay(1800, cts.Token);
+            StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(220)));
+            await Task.Delay(230, cts.Token);
+            StudioToast.Visibility = Visibility.Collapsed;
+        }
+        catch (TaskCanceledException)
+        {
+            // Superseded by newer toast
+        }
     }
 
     private void OnSettingChanged(object sender, RoutedEventArgs e)
@@ -206,7 +246,7 @@ public partial class StudioWindow : Window
         var url = WebhookUrlBox.Text?.Trim();
         if (string.IsNullOrEmpty(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            System.Windows.MessageBox.Show("Вставь корректный Discord Webhook URL (https://discord.com/api/webhooks/...)", "Webhook", MessageBoxButton.OK, MessageBoxImage.Information);
+            _ = ShowToastAsync("Укажи корректный Discord Webhook URL", isError: true);
             return;
         }
 
@@ -230,30 +270,19 @@ public partial class StudioWindow : Window
         {
             var json = JsonSerializer.Serialize(payload);
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var resp = await WebhookHttp.PostAsync(url, content);
+            using var resp = await NetHttp.PostAsync(url, content);
             if (resp.IsSuccessStatusCode)
-            {
-                System.Windows.MessageBox.Show("Embed успешно отправлен через Webhook!", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+                _ = ShowToastAsync("Embed отправлен через Webhook");
             else
-            {
-                System.Windows.MessageBox.Show($"Ошибка отправки: HTTP {(int)resp.StatusCode}", "Webhook", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+                _ = ShowToastAsync($"Ошибка Webhook: HTTP {(int)resp.StatusCode}", isError: true);
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Ошибка сети: {ex.Message}", "Webhook", MessageBoxButton.OK, MessageBoxImage.Error);
+            _ = ShowToastAsync($"Ошибка сети: {ex.Message}", isError: true);
         }
     }
 
-    // Profile customization
-    private void OnToggleProfileEditor(object sender, RoutedEventArgs e)
-    {
-        ProfileEditorPanel.Visibility = ProfileEditorPanel.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-    }
-
+    // Profile & Avatar
     private void OnProfileChanged(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
@@ -273,6 +302,8 @@ public partial class StudioWindow : Window
         }
     }
 
+    private void OnAvatarCircleClick(object sender, MouseButtonEventArgs e) => OnPickAvatarClick(sender, e);
+
     private void OnPickAvatarClick(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
@@ -285,6 +316,60 @@ public partial class StudioWindow : Window
             SettingsService.Current.ProfileAvatarPath = dlg.FileName;
             SettingsService.Save();
             ApplyProfileToPreview();
+            _ = ShowToastAsync("Аватарка обновлена");
+        }
+    }
+
+    private async void OnPasteAvatarClipboardClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var avatarDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "DiscordTextStudio");
+            Directory.CreateDirectory(avatarDir);
+            var targetFile = Path.Combine(avatarDir, "avatar_clipboard.png");
+
+            if (System.Windows.Clipboard.ContainsImage())
+            {
+                var img = System.Windows.Clipboard.GetImage();
+                if (img != null)
+                {
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(img));
+                    await using (var fs = File.Create(targetFile))
+                    {
+                        encoder.Save(fs);
+                    }
+                    SettingsService.Current.ProfileAvatarPath = targetFile;
+                    SettingsService.Save();
+                    ApplyProfileToPreview();
+                    _ = ShowToastAsync("Аватарка вставлена из буфера");
+                    return;
+                }
+            }
+
+            if (System.Windows.Clipboard.ContainsText())
+            {
+                var url = System.Windows.Clipboard.GetText().Trim();
+                if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                    url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                {
+                    var bytes = await NetHttp.GetByteArrayAsync(url);
+                    await File.WriteAllBytesAsync(targetFile, bytes);
+                    SettingsService.Current.ProfileAvatarPath = targetFile;
+                    SettingsService.Save();
+                    ApplyProfileToPreview();
+                    _ = ShowToastAsync("Аватарка загружена по ссылке");
+                    return;
+                }
+            }
+
+            _ = ShowToastAsync("В буфере нет картинки или ссылки", isError: true);
+        }
+        catch
+        {
+            _ = ShowToastAsync("Не удалось прочитать аватарку из буфера", isError: true);
         }
     }
 
@@ -293,13 +378,18 @@ public partial class StudioWindow : Window
         SettingsService.Current.ProfileAvatarPath = string.Empty;
         SettingsService.Save();
         ApplyProfileToPreview();
+        _ = ShowToastAsync("Аватарка сброшена");
     }
 
     private void ApplyProfileToPreview()
     {
         var name = string.IsNullOrWhiteSpace(SettingsService.Current.ProfileName) ? "Ты" : SettingsService.Current.ProfileName;
+        var initials = name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+
         PreviewUserName.Text = name;
-        PreviewAvatarInitials.Text = name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+        PreviewAvatarInitials.Text = initials;
+        HeaderProfileName.Text = name;
+        HeaderAvatarInitials.Text = initials;
         PreviewAppBadge.Visibility = SettingsService.Current.ShowBotBadge ? Visibility.Visible : Visibility.Collapsed;
 
         try
@@ -319,7 +409,7 @@ public partial class StudioWindow : Window
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 96;
+                bmp.DecodePixelWidth = 128;
                 bmp.UriSource = new Uri(avatarPath, UriKind.Absolute);
                 bmp.EndInit();
                 bmp.Freeze();
@@ -328,6 +418,11 @@ public partial class StudioWindow : Window
                 PreviewAvatarImageEllipse.Visibility = Visibility.Visible;
                 PreviewAvatarFallback.Visibility = Visibility.Collapsed;
                 PreviewAvatarInitials.Visibility = Visibility.Collapsed;
+
+                HeaderAvatarBrush.ImageSource = bmp;
+                HeaderAvatarImageEllipse.Visibility = Visibility.Visible;
+                HeaderAvatarFallback.Visibility = Visibility.Collapsed;
+                HeaderAvatarInitials.Visibility = Visibility.Collapsed;
                 return;
             }
             catch
@@ -339,6 +434,10 @@ public partial class StudioWindow : Window
         PreviewAvatarImageEllipse.Visibility = Visibility.Collapsed;
         PreviewAvatarFallback.Visibility = Visibility.Visible;
         PreviewAvatarInitials.Visibility = Visibility.Visible;
+
+        HeaderAvatarImageEllipse.Visibility = Visibility.Collapsed;
+        HeaderAvatarFallback.Visibility = Visibility.Visible;
+        HeaderAvatarInitials.Visibility = Visibility.Visible;
     }
 
     private void OnFormatClick(object sender, RoutedEventArgs e)
@@ -423,7 +522,7 @@ public partial class StudioWindow : Window
         string snippet = key switch
         {
             "announcement" =>
-                "# 📢 Важное объявление\n" +
+                "# Важное объявление\n" +
                 "> Краткая суть новости в одном-двух предложениях.\n\n" +
                 "**Что изменилось:**\n" +
                 "- Первый пункт\n" +
@@ -431,17 +530,17 @@ public partial class StudioWindow : Window
                 "✦ ────── • ────── ✦\n" +
                 "-# Если есть вопросы — пиши в поддержку",
             "rules" =>
-                "## 📜 Правила сервера\n" +
+                "## Правила сервера\n" +
                 "1. **Уважение** — без оскорблений и токсичности.\n" +
                 "2. **Без спама** — не флуди в общих каналах.\n" +
                 "3. **Контент** — соблюдай тематику каналов.\n" +
                 "-# Незнание правил не освобождает от ответственности.",
             "changelog" =>
-                "## 🛠 Обновление v1.0\n" +
+                "## Обновление v1.0\n" +
                 "```diff\n+ Добавлен новый функционал\n~ Улучшена стабильность\n- Удалены устаревшие модули\n```\n" +
                 $"-# Опубликовано {DiscordMarkdown.FormatTimestamp(DateTimeOffset.Now, "R")}",
             "recruit" =>
-                "# 👥 Набор в команду\n" +
+                "# Набор в команду\n" +
                 "Ищем активных участников на роль **Модератора / Хелпера**!\n\n" +
                 "**Требования:**\n" +
                 "- Возраст `16+` и знание правил\n" +
@@ -449,7 +548,7 @@ public partial class StudioWindow : Window
                 "> Подать заявку можно через тикет или в ЛС.\n" +
                 "-# Актуально до конца недели",
             "event" =>
-                "# 🎉 Розыгрыш / Ивент\n" +
+                "# Розыгрыш / Ивент\n" +
                 $"Старт уже {DiscordMarkdown.FormatTimestamp(DateTimeOffset.Now.AddHours(2), "R")}!\n\n" +
                 "╭────── ✦ ──────╮\n" +
                 "**Главный приз: Nitro / Роль**\n" +
@@ -489,7 +588,7 @@ public partial class StudioWindow : Window
 
         SettingsService.SaveCustomTemplate(name, "Пользовательский", content);
         RefreshCustomTemplates();
-        _ = ShowToastAsync($"✅ Шаблон «{name}» сохранён");
+        _ = ShowToastAsync($"Шаблон «{name}» сохранён");
     }
 
     private void OnExportTemplatesClick(object sender, RoutedEventArgs e)
@@ -502,26 +601,24 @@ public partial class StudioWindow : Window
         if (dlg.ShowDialog() == true)
         {
             File.WriteAllText(dlg.FileName, SettingsService.ExportTemplatesJson());
+            _ = ShowToastAsync("Шаблоны экспортированы");
         }
     }
 
     private void OnImportTemplatesClick(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog
-        {
-            Filter = "JSON файлы|*.json"
-        };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "JSON файлы|*.json" };
         if (dlg.ShowDialog() == true)
         {
             try
             {
                 int added = SettingsService.ImportTemplatesJson(File.ReadAllText(dlg.FileName));
                 RefreshCustomTemplates();
-                System.Windows.MessageBox.Show($"Импортировано шаблонов: {added}", "Импорт", MessageBoxButton.OK, MessageBoxImage.Information);
+                _ = ShowToastAsync($"Импортировано: {added}");
             }
-            catch (Exception ex)
+            catch
             {
-                System.Windows.MessageBox.Show($"Неверный формат файла: {ex.Message}", "Импорт", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _ = ShowToastAsync("Неверный JSON-файл", isError: true);
             }
         }
     }
@@ -533,7 +630,7 @@ public partial class StudioWindow : Window
         {
             CustomTemplatesPanel.Children.Add(new TextBlock
             {
-                Text = "Пока нет сохранённых шаблонов. Напиши макет и нажми «Сохранить».",
+                Text = "Пока нет своих шаблонов. Напиши макет и нажми «Сохранить».",
                 Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#6D727B")),
                 FontSize = 11.5,
                 TextWrapping = TextWrapping.Wrap
@@ -554,7 +651,7 @@ public partial class StudioWindow : Window
             {
                 Style = btnStyle,
                 Margin = new Thickness(0),
-                Content = $"⭐ {tpl.Name}",
+                Content = tpl.Name,
                 ToolTip = tpl.Content.Contains("{text}", StringComparison.Ordinal)
                     ? "Обернуть текущий текст в этот шаблон"
                     : "Вставить шаблон в редактор"
@@ -573,8 +670,8 @@ public partial class StudioWindow : Window
             {
                 Style = btnStyle,
                 Margin = new Thickness(2, 0, 0, 0),
-                Padding = new Thickness(6, 5, 6, 5),
-                Content = "✕",
+                Padding = new Thickness(7, 5, 7, 5),
+                Content = "×",
                 Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F23F43")),
                 ToolTip = "Удалить шаблон"
             };
@@ -601,7 +698,11 @@ public partial class StudioWindow : Window
     private async void OnPullFromDiscordClick(object sender, RoutedEventArgs e)
     {
         var hwnd = DiscordDetector.FindAnyDiscordWindow();
-        if (hwnd == null) return;
+        if (hwnd == null)
+        {
+            _ = ShowToastAsync("Окно Discord не найдено", isError: true);
+            return;
+        }
 
         var captured = await ClipboardFormatter.CaptureSelectionFromDiscordAsync(
             hwnd.Value,
@@ -609,29 +710,35 @@ public partial class StudioWindow : Window
 
         Activate();
         if (!string.IsNullOrEmpty(captured))
+        {
             LoadText(captured);
+            _ = ShowToastAsync("Текст загружен из Discord");
+        }
+        else
+        {
+            _ = ShowToastAsync("В Discord не выделен текст", isError: true);
+        }
     }
 
     private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
     {
         CheckUpdatesBtn.IsEnabled = false;
-        CheckUpdatesBtn.Content = "⏳ Проверка...";
+        CheckUpdatesLabel.Text = "Проверка...";
 
         var result = await UpdateService.CheckForUpdatesAsync();
         if (!result.IsSuccess)
         {
-            CheckUpdatesBtn.Content = "⚠ Ошибка проверки";
+            CheckUpdatesLabel.Text = "Обновления";
             CheckUpdatesBtn.IsEnabled = true;
-            System.Windows.MessageBox.Show(result.Message, "Обновление Discord Text Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
-            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            _ = ShowToastAsync("Ошибка проверки обновлений", isError: true);
             return;
         }
 
         if (!result.UpdateAvailable)
         {
-            CheckUpdatesBtn.Content = $"✅ Актуально (v{result.CurrentVersion})";
-            await Task.Delay(2500);
-            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            CheckUpdatesLabel.Text = $"Актуально v{result.CurrentVersion}";
+            await Task.Delay(2400);
+            CheckUpdatesLabel.Text = "Обновления";
             CheckUpdatesBtn.IsEnabled = true;
             return;
         }
@@ -646,7 +753,7 @@ public partial class StudioWindow : Window
 
         if (answer != MessageBoxResult.Yes)
         {
-            CheckUpdatesBtn.Content = $"⬆ Доступна v{result.LatestVersion}";
+            CheckUpdatesLabel.Text = $"Доступна v{result.LatestVersion}";
             CheckUpdatesBtn.IsEnabled = true;
             return;
         }
@@ -656,7 +763,7 @@ public partial class StudioWindow : Window
             if (!UpdateService.CanWriteToInstallDirectory())
             {
                 System.Windows.MessageBox.Show(
-                    "Нет прав на запись в папку установки (например, Program Files). Открою страницу релиза для ручного обновления.",
+                    "Нет прав на запись в папку установки. Открою страницу релиза для ручного обновления.",
                     "Права доступа",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -669,17 +776,17 @@ public partial class StudioWindow : Window
                     UseShellExecute = true
                 });
             }
-            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            CheckUpdatesLabel.Text = "Обновления";
             CheckUpdatesBtn.IsEnabled = true;
             return;
         }
 
-        var progress = new Progress<int>(pct => CheckUpdatesBtn.Content = $"⬇ Загрузка {pct}%");
+        var progress = new Progress<int>(pct => CheckUpdatesLabel.Text = $"Загрузка {pct}%");
         bool ok = await UpdateService.DownloadAndApplyUpdateAsync(result.DownloadUrl, progress, _shutdownApp);
         if (!ok)
         {
-            System.Windows.MessageBox.Show("Не удалось скачать или распаковать обновление.", "Ошибка обновления", MessageBoxButton.OK, MessageBoxImage.Error);
-            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            _ = ShowToastAsync("Ошибка установки обновления", isError: true);
+            CheckUpdatesLabel.Text = "Обновления";
             CheckUpdatesBtn.IsEnabled = true;
         }
     }
@@ -694,7 +801,7 @@ public partial class StudioWindow : Window
     {
         if (string.IsNullOrEmpty(EditorBox.Text)) return;
         await ClipboardFormatter.TrySetClipboardTextAsync(EditorBox.Text);
-        _ = ShowToastAsync("✅ Скопировано в буфер");
+        _ = ShowToastAsync("Скопировано в буфер");
     }
 
     private async void OnPasteToDiscordClick(object sender, RoutedEventArgs e)
@@ -705,12 +812,8 @@ public partial class StudioWindow : Window
         var hwnd = DiscordDetector.FindAnyDiscordWindow();
         if (hwnd == null)
         {
-            System.Windows.MessageBox.Show(
-                "Окно приложения Discord не найдено. Открой Discord Desktop и попробуй снова (текст также скопирован в буфер).",
-                "Discord Text Studio",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
             await ClipboardFormatter.TrySetClipboardTextAsync(text);
+            _ = ShowToastAsync("Discord не найден — скопировано в буфер", isError: true);
             return;
         }
 

@@ -84,7 +84,7 @@ public static class SettingsService
             {
                 var exePath = Environment.ProcessPath;
                 if (!string.IsNullOrEmpty(exePath))
-                    key.SetValue(AppRunName, $"\"{exePath}\"");
+                    key.SetValue(AppRunName, $"\"{exePath}\" --tray");
             }
             else
             {

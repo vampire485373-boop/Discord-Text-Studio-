@@ -13,11 +13,11 @@
     <Window.Resources>
         <Style x:Key="PillBtn" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#DBDEE1"/>
+            <Setter Property="Foreground" Value="#D6D9DE"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="7,4"/>
-            <Setter Property="MinWidth" Value="27"/>
-            <Setter Property="Height" Value="29"/>
+            <Setter Property="MinWidth" Value="28"/>
+            <Setter Property="Height" Value="30"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -38,21 +38,21 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Background" Value="#343741"/>
+                                <Setter TargetName="bg" Property="Background" Value="#2D303A"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.06" Duration="0:0:0.10"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.06" Duration="0:0:0.10"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.06" Duration="0:0:0.09"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.06" Duration="0:0:0.09"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
                                 <Trigger.ExitActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.10"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.10"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.09"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.09"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -72,9 +72,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bg"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bg" CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <GradientStop Color="#5865F2" Offset="0"/>
@@ -85,7 +83,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bg" Property="Opacity" Value="0.92"/>
+                                <Setter TargetName="bg" Property="Opacity" Value="0.9"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -94,8 +92,8 @@
         </Style>
 
         <Style x:Key="ColorDot" TargetType="Button">
-            <Setter Property="Width" Value="21"/>
-            <Setter Property="Height" Value="21"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
             <Setter Property="Margin" Value="3,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -109,8 +107,8 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="dot"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="10.5"
-                                BorderBrush="#55FFFFFF"
+                                CornerRadius="10"
+                                BorderBrush="#66FFFFFF"
                                 BorderThickness="1"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -119,16 +117,16 @@
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.15" Duration="0:0:0.10"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.15" Duration="0:0:0.10"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.15" Duration="0:0:0.09"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.15" Duration="0:0:0.09"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
                                 <Trigger.ExitActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.10"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.10"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.09"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.09"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
@@ -146,19 +144,19 @@
         </StackPanel.RenderTransform>
 
         <!-- Main Pill -->
-        <Border Background="#F414151A"
+        <Border Background="#F5111216"
                 BorderThickness="1.2"
-                CornerRadius="14"
+                CornerRadius="13"
                 Padding="7,5">
             <Border.BorderBrush>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#AA5865F2" Offset="0"/>
-                    <GradientStop Color="#38FFFFFF" Offset="0.5"/>
+                    <GradientStop Color="#995865F2" Offset="0"/>
+                    <GradientStop Color="#2DFFFFFF" Offset="0.5"/>
                     <GradientStop Color="#772AA198" Offset="1"/>
                 </LinearGradientBrush>
             </Border.BorderBrush>
             <Border.Effect>
-                <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.7" Color="#000000"/>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.72" Color="#000000"/>
             </Border.Effect>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -178,7 +176,7 @@
                     <TextBlock Text="S" TextDecorations="Strikethrough"/>
                 </Button>
 
-                <Rectangle Width="1" Height="18" Fill="#2AFFFFFF" Margin="4,0"/>
+                <Rectangle Width="1" Height="18" Fill="#22FFFFFF" Margin="4,0"/>
 
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="Spoiler" ToolTip="Спойлер ||текст|| (Ctrl+Shift+H)">
                     <TextBlock Text="|| ||" FontSize="11" FontWeight="SemiBold"/>
@@ -187,16 +185,19 @@
                     <TextBlock Text="&lt;/&gt;" FontSize="11" FontFamily="Consolas"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="DiffBlock" ToolTip="Цветной diff (+ зелёный / - красный)">
-                    <TextBlock Text="±" FontSize="13.5" FontWeight="Bold" Foreground="#57F287"/>
+                    <TextBlock Text="±" FontSize="14" FontWeight="Bold" Foreground="#57F287"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="Quote" ToolTip="Цитата &gt; (Ctrl+Shift+Q)">
-                    <TextBlock Text="❞" FontSize="13"/>
+                    <Path Data="{StaticResource IconQuote}" Width="13" Height="13" Stretch="Uniform" Fill="#D6D9DE"/>
+                </Button>
+                <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="MaskedLink" ToolTip="Ссылка (подхватывает URL из буфера)">
+                    <Path Data="{StaticResource IconLink}" Width="13" Height="13" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.8"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="FrameBox" ToolTip="Красивая рамка">
-                    <TextBlock Text="╔╗" FontSize="11"/>
+                    <Path Data="{StaticResource IconFrame}" Width="13" Height="13" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.8"/>
                 </Button>
 
-                <Rectangle Width="1" Height="18" Fill="#2AFFFFFF" Margin="4,0"/>
+                <Rectangle Width="1" Height="18" Fill="#22FFFFFF" Margin="4,0"/>
 
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="Heading1" ToolTip="Заголовок # (Ctrl+Shift+1)">
                     <TextBlock Text="H1" FontSize="11" FontWeight="Bold"/>
@@ -208,28 +209,31 @@
                     <TextBlock Text="-#" FontSize="11" FontWeight="SemiBold" Foreground="#949BA4"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="BulletList" ToolTip="Список - ">
-                    <TextBlock Text="•≡" FontSize="12"/>
+                    <Path Data="{StaticResource IconList}" Width="13" Height="13" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnFormatClick" Tag="ClearFormatting" ToolTip="Снять всё форматирование">
-                    <TextBlock Text="Tx" FontSize="11.5" Foreground="#F2994A" FontWeight="SemiBold"/>
+                    <Path Data="{StaticResource IconClear}" Width="13" Height="13" Stretch="Uniform" Stroke="#F2994A" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Button>
 
-                <Rectangle Width="1" Height="18" Fill="#2AFFFFFF" Margin="4,0"/>
+                <Rectangle Width="1" Height="18" Fill="#22FFFFFF" Margin="4,0"/>
 
                 <Button Style="{StaticResource PillBtn}" Click="OnToggleAnsiBar" ToolTip="Цветной блок (ANSI)">
-                    <TextBlock Text="🎨" FontSize="12"/>
+                    <Path Data="{StaticResource IconPalette}" Width="14" Height="14" Stretch="Uniform" Fill="#A5B4FC"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnToggleStyleBar" ToolTip="Шрифты и рамки Unicode">
-                    <TextBlock Text="Aa" FontSize="11.5" FontWeight="SemiBold" Foreground="#00A8FC"/>
+                    <TextBlock Text="Aa" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnInsertTimestamp" ToolTip="Вставить таймстамп (&lt;t:...:R&gt;)">
-                    <TextBlock Text="🕒" FontSize="12"/>
+                    <Path Data="{StaticResource IconClock}" Width="13.5" Height="13.5" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.8" StrokeStartLineCap="Round"/>
                 </Button>
                 <Button Style="{StaticResource AccentPillBtn}" Click="OnOpenStudio" Margin="4,0,2,0" Padding="10,4" ToolTip="Открыть Discord Text Studio с этим текстом">
-                    <TextBlock Text="✦ Студия" FontSize="11.5"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconSparkle}" Width="11" Height="11" Stretch="Uniform" Fill="#FFFFFF" Margin="0,0,5,0"/>
+                        <TextBlock Text="Студия" FontSize="11.5"/>
+                    </StackPanel>
                 </Button>
                 <Button Style="{StaticResource PillBtn}" Click="OnCloseClick" ToolTip="Скрыть (Esc)" MinWidth="24" Padding="5,4">
-                    <TextBlock Text="✕" FontSize="11" Foreground="#949BA4"/>
+                    <Path Data="{StaticResource IconClose}" Width="10" Height="10" Stretch="Uniform" Stroke="#949BA4" StrokeThickness="1.8" StrokeStartLineCap="Round"/>
                 </Button>
             </StackPanel>
         </Border>
@@ -239,16 +243,19 @@
                 Visibility="Collapsed"
                 Margin="0,6,0,0"
                 HorizontalAlignment="Center"
-                Background="#F414151A"
+                Background="#F5111216"
                 BorderBrush="#555865F2"
                 BorderThickness="1"
                 CornerRadius="11"
                 Padding="10,6">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="AnsiBarSlide" Y="0"/>
+            </Border.RenderTransform>
             <Border.Effect>
                 <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.55" Color="#000000"/>
             </Border.Effect>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="ANSI:" Foreground="#949BA4" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock Text="ANSI" Foreground="#949BA4" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
                 <Button Style="{StaticResource ColorDot}" Background="#DC322F" Tag="Red" Click="OnAnsiColorClick" ToolTip="Красный"/>
                 <Button Style="{StaticResource ColorDot}" Background="#859900" Tag="Green" Click="OnAnsiColorClick" ToolTip="Зелёный"/>
                 <Button Style="{StaticResource ColorDot}" Background="#B58900" Tag="Yellow" Click="OnAnsiColorClick" ToolTip="Жёлтый"/>
@@ -258,7 +265,7 @@
                 <Button Style="{StaticResource ColorDot}" Background="#FFFFFF" Tag="White" Click="OnAnsiColorClick" ToolTip="Белый"/>
                 <Button Style="{StaticResource ColorDot}" Background="#4F545C" Tag="Gray" Click="OnAnsiColorClick" ToolTip="Серый"/>
                 <Rectangle Width="1" Height="16" Fill="#2AFFFFFF" Margin="6,0"/>
-                <TextBlock Text="Фон:" Foreground="#949BA4" FontSize="11" VerticalAlignment="Center" Margin="2,0,4,0"/>
+                <TextBlock Text="ФОН" Foreground="#949BA4" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,5,0"/>
                 <Button Style="{StaticResource ColorDot}" Background="#002B36" Tag="FireflyDarkBlue" Click="OnAnsiBgClick" ToolTip="Тёмно-синий фон + белый текст"/>
                 <Button Style="{StaticResource ColorDot}" Background="#CB4B16" Tag="Orange" Click="OnAnsiBgClick" ToolTip="Оранжевый фон + белый текст"/>
                 <Button Style="{StaticResource ColorDot}" Background="#6C71C4" Tag="Indigo" Click="OnAnsiBgClick" ToolTip="Индиго фон + белый текст"/>
@@ -270,11 +277,14 @@
                 Visibility="Collapsed"
                 Margin="0,6,0,0"
                 HorizontalAlignment="Center"
-                Background="#F414151A"
-                BorderBrush="#5500A8FC"
+                Background="#F5111216"
+                BorderBrush="#5538BDF8"
                 BorderThickness="1"
                 CornerRadius="11"
                 Padding="8,5">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="StyleBarSlide" Y="0"/>
+            </Border.RenderTransform>
             <Border.Effect>
                 <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.55" Color="#000000"/>
             </Border.Effect>

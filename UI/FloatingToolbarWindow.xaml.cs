@@ -168,19 +168,27 @@ public partial class FloatingToolbarWindow : Window
     private void OnToggleAnsiBar(object sender, RoutedEventArgs e)
     {
         StyleBar.Visibility = Visibility.Collapsed;
-        AnsiBar.Visibility = AnsiBar.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        bool open = AnsiBar.Visibility != Visibility.Visible;
+        AnsiBar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (open) AnimateSubBar(AnsiBar, AnsiBarSlide);
         ReclampVertical();
     }
 
     private void OnToggleStyleBar(object sender, RoutedEventArgs e)
     {
         AnsiBar.Visibility = Visibility.Collapsed;
-        StyleBar.Visibility = StyleBar.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        bool open = StyleBar.Visibility != Visibility.Visible;
+        StyleBar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (open) AnimateSubBar(StyleBar, StyleBarSlide);
         ReclampVertical();
+    }
+
+    private static void AnimateSubBar(UIElement bar, TranslateTransform slide)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        bar.Opacity = 0;
+        bar.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(130)) { EasingFunction = ease });
+        slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-6, 0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
     }
 
     private async void OnAnsiColorClick(object sender, RoutedEventArgs e)
