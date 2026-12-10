@@ -534,6 +534,7 @@
       <div style="display:flex; gap:6px;">
         <button class="btn" id="btnClear">Очистить</button>
         <button class="btn" id="btnShare" title="Поделиться">↗</button>
+        <button class="btn" id="btnOpenDiscord" title="Скопировать и открыть Discord">🚀 В ДС</button>
         <button class="btn primary" id="btnCopy">📋 Копировать<span class="hide-xs"> для Discord</span></button>
       </div>
     </div>
@@ -947,6 +948,12 @@
       } else {
         btnCopy.click();
       }
+    });
+
+    document.getElementById('btnOpenDiscord').addEventListener('click', async () => {
+      if (!editor.value) return;
+      try { await navigator.clipboard.writeText(editor.value); } catch {}
+      window.location.href = 'discord://';
     });
 
     if ('serviceWorker' in navigator) {

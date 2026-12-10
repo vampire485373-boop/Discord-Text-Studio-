@@ -4,7 +4,8 @@
   <br /><br />
 
   [![.NET 9](https://img.shields.io/badge/.NET-9.0%20Windows-5865F2?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-  [![Platform](https://img.shields.io/badge/Discord-Desktop%20%26%20Mobile%20PWA-2AA198?style=for-the-badge&logo=discord&logoColor=white)](#)
+  [![Platform](https://img.shields.io/badge/Discord-Desktop%20%26%20Mobile%20PWA-2AA198?style=for-the-badge&logo=discord&logoColor=white)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)
+  [![Mobile App](https://img.shields.io/badge/📱_Открыть_на_Android_/_iOS-5865F2?style=for-the-badge)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)
   [![License](https://img.shields.io/badge/License-Source--Available%20Non--Commercial-F2994A?style=for-the-badge)](LICENSE)
 
   <h3>Быстрое, красивое и умное оформление текста прямо в приложении Discord Desktop + мобильная PWA-версия</h3>
@@ -23,9 +24,11 @@
   - **Свои пользовательские шаблоны:** создавай собственные макеты с плейсхолдерами `{text}` и `{date}`, чтобы в один клик оборачивать большие тексты и посты!
   - **1-клик «Вставить в Discord»** и **«Взять из ДС»**.
 
-### 📱 Мобильная версия (Web / PWA в `docs/`)
-- Адаптивный мобильный интерфейс в папке [`docs/`](docs/index.html) — открывается через **GitHub Pages**: `https://vampire485373-boop.github.io/Discord-Text-Studio-/` (включается в `Settings → Pages → Branch: main → /docs`) и устанавливается на Android/iOS как приложение («Добавить на экран Домой»).
-- Все те же инструменты: Markdown, ANSI-цвета и плашки фона, Diff, таймстампы, Unicode-шрифты, свои шаблоны в `localStorage` и кнопка **«Поделиться»** прямо в мобильный Discord.
+### 📱 Мобильная версия (Android / iOS PWA в `docs/`)
+- 🔗 **[Открыть мобильную версию (GitHub Pages)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)** *(для работы ссылки один раз включи в репозитории: `Settings → Pages → Branch: main → /docs`)*.
+- Устанавливается на Android/iOS как приложение («Добавить на экран Домой» / «Установить приложение»).
+- Все те же инструменты: Markdown, ANSI-цвета и плашки фона, Diff, таймстампы, Unicode-шрифты, свои шаблоны в `localStorage`, кнопка **«Копировать и открыть Discord»** и **«Поделиться»**.
+- *Примечание:* браузерное PWA-приложение не может рисовать системный оверлей поверх других приложений Android (это ограничение ОС для веб-приложений), но в один тап копирует текст и открывает мобильный Discord.
 
 ---
 
