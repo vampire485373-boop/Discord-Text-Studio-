@@ -55,7 +55,7 @@ public partial class App : System.Windows.Application
 
         SettingsService.Load();
 
-        _studioWindow = new StudioWindow();
+        _studioWindow = new StudioWindow(ExitApp);
         _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
 
         SetupTrayIcon();
@@ -63,9 +63,25 @@ public partial class App : System.Windows.Application
 
         _trayIcon?.ShowBalloonTip(
             3500,
-            "Discord Text Studio запущен",
+            $"Discord Text Studio v{UpdateService.CurrentVersionString}",
             "Выдели любой текст в Discord мышкой — панель оформления появится сама.",
             WinForms.ToolTipIcon.Info);
+
+        _ = CheckUpdatesInBackgroundAsync();
+    }
+
+    private async Task CheckUpdatesInBackgroundAsync()
+    {
+        await Task.Delay(5000);
+        var res = await UpdateService.CheckForUpdatesAsync();
+        if (res.IsSuccess && res.UpdateAvailable)
+        {
+            _trayIcon?.ShowBalloonTip(
+                5000,
+                $"Доступно обновление v{res.LatestVersion}!",
+                "Открой Студию или меню в трее → «Проверить обновления», чтобы обновиться по воздуху.",
+                WinForms.ToolTipIcon.Info);
+        }
     }
 
     private void SetupTrayIcon()
@@ -84,6 +100,7 @@ public partial class App : System.Windows.Application
             SettingsService.Save();
         };
         menu.Items.Add(autoItem);
+        menu.Items.Add($"🔄 Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => ExitApp());
 
@@ -315,6 +332,33 @@ public partial class App : System.Windows.Application
         if (_studioWindow.WindowState == WindowState.Minimized)
             _studioWindow.WindowState = WindowState.Normal;
         _studioWindow.Activate();
+    }
+
+    private async Task CheckUpdatesFromTrayAsync()
+    {
+        var result = await UpdateService.CheckForUpdatesAsync();
+        if (!result.IsSuccess)
+        {
+            System.Windows.MessageBox.Show(result.Message, "Обновление", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!result.UpdateAvailable)
+        {
+            System.Windows.MessageBox.Show(result.Message, "Обновление", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var answer = System.Windows.MessageBox.Show(
+            $"Доступна новая версия v{result.LatestVersion} (у вас v{result.CurrentVersion}).\nСкачать и установить сейчас?",
+            "Доступно обновление",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (answer == MessageBoxResult.Yes && !string.IsNullOrEmpty(result.DownloadUrl))
+        {
+            await UpdateService.DownloadAndApplyUpdateAsync(result.DownloadUrl, null, ExitApp);
+        }
     }
 
     private void ExitApp()

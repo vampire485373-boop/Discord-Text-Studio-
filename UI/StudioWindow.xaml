@@ -248,7 +248,10 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Discord Text Studio" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,10,0"/>
+                            <TextBlock Text="Discord Text Studio" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,8,0"/>
+                            <Border Background="#1E1F22" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="VersionBadgeText" Text="v1.0.0" FontSize="11" Foreground="#949BA4"/>
+                            </Border>
                             <Border x:Name="DiscordStatusBadge" Background="#1E1F22" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
                                 <TextBlock x:Name="DiscordStatusText" Text="● Проверка Discord..." FontSize="11" Foreground="#949BA4"/>
                             </Border>
@@ -528,11 +531,21 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="CharCountText"
-                       Text="0 / 2000 символов"
-                       VerticalAlignment="Center"
-                       FontSize="12.5"
-                       Foreground="#949BA4"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="CharCountText"
+                           Text="0 / 2000 символов"
+                           VerticalAlignment="Center"
+                           FontSize="12.5"
+                           Foreground="#949BA4"
+                           Margin="0,0,14,0"/>
+                <Button x:Name="CheckUpdatesBtn"
+                        Style="{StaticResource ToolBtn}"
+                        Margin="0"
+                        Padding="10,5"
+                        FontSize="11.5"
+                        Content="🔄 Проверить обновления"
+                        Click="OnCheckUpdatesClick"/>
+            </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Style="{StaticResource ToolBtn}" Content="📥 Взять из ДС" Padding="12,8" Margin="0,0,8,0" Click="OnPullFromDiscordClick"/>

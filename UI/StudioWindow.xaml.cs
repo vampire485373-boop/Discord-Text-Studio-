@@ -12,10 +12,13 @@ public partial class StudioWindow : Window
 {
     public bool AllowClose { get; set; }
     private readonly DispatcherTimer _statusTimer;
+    private readonly Action _shutdownApp;
 
-    public StudioWindow()
+    public StudioWindow(Action shutdownApp)
     {
+        _shutdownApp = shutdownApp;
         InitializeComponent();
+        VersionBadgeText.Text = $"v{UpdateService.CurrentVersionString}";
         AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
         RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
         NewTemplateNameBox.Text = "Мой шаблон";
@@ -332,6 +335,78 @@ public partial class StudioWindow : Window
         if (!string.IsNullOrEmpty(captured))
         {
             LoadText(captured);
+        }
+    }
+
+    private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesBtn.IsEnabled = false;
+        CheckUpdatesBtn.Content = "⏳ Проверка...";
+
+        var result = await UpdateService.CheckForUpdatesAsync();
+        if (!result.IsSuccess)
+        {
+            CheckUpdatesBtn.Content = "⚠ Ошибка проверки";
+            CheckUpdatesBtn.IsEnabled = true;
+            System.Windows.MessageBox.Show(result.Message, "Обновление Discord Text Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            return;
+        }
+
+        if (!result.UpdateAvailable)
+        {
+            CheckUpdatesBtn.Content = $"✅ Актуально (v{result.CurrentVersion})";
+            await Task.Delay(2500);
+            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            CheckUpdatesBtn.IsEnabled = true;
+            return;
+        }
+
+        var answer = System.Windows.MessageBox.Show(
+            $"Доступна новая версия v{result.LatestVersion} (у вас v{result.CurrentVersion}).\n\n" +
+            $"{(string.IsNullOrWhiteSpace(result.ReleaseNotes) ? "" : result.ReleaseNotes + "\n\n")}" +
+            "Скачать и установить обновление сейчас?",
+            "Доступно обновление",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (answer != MessageBoxResult.Yes)
+        {
+            CheckUpdatesBtn.Content = $"⬆ Доступна v{result.LatestVersion}";
+            CheckUpdatesBtn.IsEnabled = true;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(result.DownloadUrl))
+        {
+            if (!string.IsNullOrEmpty(result.ReleaseUrl))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = result.ReleaseUrl,
+                    UseShellExecute = true
+                });
+            }
+            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            CheckUpdatesBtn.IsEnabled = true;
+            return;
+        }
+
+        var progress = new Progress<int>(pct =>
+        {
+            CheckUpdatesBtn.Content = $"⬇ Загрузка {pct}%";
+        });
+
+        bool ok = await UpdateService.DownloadAndApplyUpdateAsync(result.DownloadUrl, progress, _shutdownApp);
+        if (!ok)
+        {
+            System.Windows.MessageBox.Show(
+                "Не удалось скачать или распаковать обновление.",
+                "Ошибка обновления",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            CheckUpdatesBtn.Content = "🔄 Проверить обновления";
+            CheckUpdatesBtn.IsEnabled = true;
         }
     }
 
