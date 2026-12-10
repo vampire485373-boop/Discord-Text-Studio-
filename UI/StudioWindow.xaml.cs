@@ -11,7 +11,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DiscordTextStudio.Services;
-using DiscordTextStudio.UI.Mascot3D;
 using WpfColor = System.Windows.Media.Color;
 
 namespace DiscordTextStudio.UI;
@@ -24,24 +23,19 @@ public partial class StudioWindow : Window
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _previewDebounceTimer;
     private readonly Action _shutdownApp;
-    private readonly Action<bool> _setMascotVisible;
-    private readonly Action _triggerMascotThrow;
     private string _embedColorHex = "#5865F2";
+    private string? _lastRenderedText;
     private CancellationTokenSource? _toastCts;
 
-    public StudioWindow(Action shutdownApp, Action<bool> setMascotVisible, Action triggerMascotThrow)
+    public StudioWindow(Action shutdownApp)
     {
         _shutdownApp = shutdownApp;
-        _setMascotVisible = setMascotVisible;
-        _triggerMascotThrow = triggerMascotThrow;
         InitializeComponent();
         VersionBadgeText.Text = $"v{UpdateService.CurrentVersionString}";
 
         AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
         RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
         AutoStartCheck.IsChecked = SettingsService.Current.AutoStartWithWindows;
-        MascotCompanionCheck.IsChecked = SettingsService.Current.EnableMascotCompanion;
-        PaperPlaneAnimCheck.IsChecked = SettingsService.Current.EnablePaperPlaneAnimation;
 
         ProfileNameBox.Text = SettingsService.Current.ProfileName;
         BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
@@ -59,10 +53,11 @@ public partial class StudioWindow : Window
         UpdateDiscordStatus();
         UpdatePreview();
 
-        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.0) };
         _statusTimer.Tick += (_, _) =>
         {
-            if (IsVisible) UpdateDiscordStatus();
+            if (IsVisible && WindowState != WindowState.Minimized)
+                UpdateDiscordStatus();
         };
         _statusTimer.Start();
     }
@@ -188,16 +183,6 @@ public partial class StudioWindow : Window
         SettingsService.SetAutoStart(AutoStartCheck.IsChecked == true);
     }
 
-    private void OnMascotSettingChanged(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        bool showMascot = MascotCompanionCheck.IsChecked == true;
-        SettingsService.Current.EnableMascotCompanion = showMascot;
-        SettingsService.Current.EnablePaperPlaneAnimation = PaperPlaneAnimCheck.IsChecked == true;
-        SettingsService.Save();
-        _setMascotVisible(showMascot);
-    }
-
     private void OnEditorTextChanged(object sender, TextChangedEventArgs e)
     {
         _previewDebounceTimer.Stop();
@@ -207,16 +192,20 @@ public partial class StudioWindow : Window
     private void UpdatePreview()
     {
         var text = EditorBox.Text ?? string.Empty;
-        PreviewRichBox.Document = DiscordPreviewRenderer.Render(text);
+        if (!string.Equals(text, _lastRenderedText, StringComparison.Ordinal))
+        {
+            _lastRenderedText = text;
+            PreviewRichBox.Document = DiscordPreviewRenderer.Render(text);
 
-        int len = text.Length;
-        CharCountText.Text = $"{len} / 2000 символов (Nitro: 4000)";
-        if (len > 4000)
-            CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F23F43"));
-        else if (len > 2000)
-            CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F0B232"));
-        else
-            CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
+            int len = text.Length;
+            CharCountText.Text = $"{len} / 2000 символов (Nitro: 4000)";
+            if (len > 4000)
+                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F23F43"));
+            else if (len > 2000)
+                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F0B232"));
+            else
+                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
+        }
 
         UpdateEmbedPreview();
     }
@@ -832,13 +821,6 @@ public partial class StudioWindow : Window
             await ClipboardFormatter.TrySetClipboardTextAsync(text);
             _ = ShowToastAsync("Discord не найден — скопировано в буфер", isError: true);
             return;
-        }
-
-        if (SettingsService.Current.EnablePaperPlaneAnimation)
-        {
-            _triggerMascotThrow();
-            var startDip = new System.Windows.Point(Left + Width * 0.72, Top + Height - 45);
-            await PaperPlaneFlightWindow.FlyToDiscordAsync(startDip, hwnd.Value);
         }
 
         await ClipboardFormatter.PasteTextIntoDiscordAsync(hwnd.Value, text);

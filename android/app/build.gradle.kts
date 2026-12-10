@@ -11,13 +11,27 @@ android {
         applicationId = "com.discordtextstudio.overlay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 8
+        versionName = (project.findProperty("appVersionName") as? String) ?: "1.0.7"
+    }
+
+    signingConfigs {
+        create("consistent") {
+            storeFile = file("debug-signing.p12")
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("consistent")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("consistent")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

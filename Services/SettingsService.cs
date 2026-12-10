@@ -24,13 +24,6 @@ public sealed class AppSettings
     public string ProfileRoleColor { get; set; } = "#FFFFFF";
     public bool ShowBotBadge { get; set; } = false;
 
-    // 3D Mascot settings
-    public bool EnableMascotCompanion { get; set; } = true;
-    public bool EnablePaperPlaneAnimation { get; set; } = true;
-    public string CustomMascotPath { get; set; } = string.Empty;
-    public double MascotLeft { get; set; } = double.NaN;
-    public double MascotTop { get; set; } = double.NaN;
-
     public List<UserTemplate> CustomTemplates { get; set; } = [];
 }
 

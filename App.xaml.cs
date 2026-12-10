@@ -5,7 +5,6 @@ using System.Windows;
 using DiscordTextStudio.Native;
 using DiscordTextStudio.Services;
 using DiscordTextStudio.UI;
-using DiscordTextStudio.UI.Mascot3D;
 using WinForms = System.Windows.Forms;
 
 namespace DiscordTextStudio;
@@ -15,10 +14,8 @@ public partial class App : System.Windows.Application
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showWindowEvent;
     private WinForms.NotifyIcon? _trayIcon;
-    private WinForms.ToolStripMenuItem? _mascotMenuItem;
     private StudioWindow? _studioWindow;
     private FloatingToolbarWindow? _floatingToolbar;
-    private MascotCompanionWindow? _mascotWindow;
 
     private IntPtr _mouseHook = IntPtr.Zero;
     private IntPtr _keyboardHook = IntPtr.Zero;
@@ -58,22 +55,8 @@ public partial class App : System.Windows.Application
 
         SettingsService.Load();
 
-        _mascotWindow = new MascotCompanionWindow(
-            () => OpenStudio(),
-            visible =>
-            {
-                if (_mascotMenuItem != null) _mascotMenuItem.Checked = visible;
-            });
-        _studioWindow = new StudioWindow(
-            ExitApp,
-            visible => SetMascotVisible(visible),
-            () => _mascotWindow?.TriggerThrowAnimation());
+        _studioWindow = new StudioWindow(ExitApp);
         _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
-
-        if (SettingsService.Current.EnableMascotCompanion)
-        {
-            _mascotWindow.StartCompanion();
-        }
 
         SetupTrayIcon();
         InstallHooks();
@@ -134,19 +117,6 @@ public partial class App : System.Windows.Application
             SettingsService.SetAutoStart(startupItem.Checked);
         };
         menu.Items.Add(startupItem);
-
-        _mascotMenuItem = new WinForms.ToolStripMenuItem("3D-маскот у трея")
-        {
-            Checked = SettingsService.Current.EnableMascotCompanion,
-            CheckOnClick = true
-        };
-        _mascotMenuItem.CheckedChanged += (_, _) =>
-        {
-            SettingsService.Current.EnableMascotCompanion = _mascotMenuItem.Checked;
-            SettingsService.Save();
-            SetMascotVisible(_mascotMenuItem.Checked);
-        };
-        menu.Items.Add(_mascotMenuItem);
 
         menu.Items.Add($"Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
         menu.Items.Add(new WinForms.ToolStripSeparator());
@@ -409,19 +379,10 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void SetMascotVisible(bool visible)
-    {
-        if (visible) _mascotWindow?.StartCompanion();
-        else _mascotWindow?.StopCompanion();
-    }
-
     private void ExitApp()
     {
         if (_mouseHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_mouseHook);
         if (_keyboardHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_keyboardHook);
-
-        _mascotWindow?.StopCompanion();
-        _mascotWindow?.Close();
 
         if (_trayIcon != null)
         {

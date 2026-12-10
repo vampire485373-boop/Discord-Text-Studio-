@@ -46,8 +46,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -714,9 +717,13 @@ class MainActivity : AppCompatActivity() {
                         updateBtn.text = "⬆ Доступна v$latest"
                         AlertDialog.Builder(this)
                             .setTitle("Доступно обновление v$latest")
-                            .setMessage("Скачать свежий DiscordTextStudio-Android.apk?")
-                            .setPositiveButton("Скачать") { _, _ ->
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl ?: htmlUrl)))
+                            .setMessage("Скачать и установить обновление прямо в приложении?")
+                            .setPositiveButton("Обновить") { _, _ ->
+                                if (!apkUrl.isNullOrEmpty()) {
+                                    downloadAndInstallApk(apkUrl)
+                                } else {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)))
+                                }
                             }
                             .setNegativeButton("Позже", null)
                             .show()
@@ -729,6 +736,82 @@ class MainActivity : AppCompatActivity() {
                     updateBtn.isEnabled = true
                     updateBtn.text = "🔄 Проверить обновление (.apk)"
                     Toast.makeText(this, "Ошибка проверки: ${ex.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, "Разреши установку неизвестных приложений и повтори", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+
+        updateBtn.isEnabled = false
+        updateBtn.text = "⬇ Загрузка 0%"
+
+        thread {
+            try {
+                val updatesDir = File(cacheDir, "updates").apply { mkdirs() }
+                val apkFile = File(updatesDir, "update.apk")
+
+                var conn = URL(apkUrl).openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = true
+                conn.connectTimeout = 15000
+                conn.readTimeout = 20000
+                conn.connect()
+
+                // Handle manual cross-protocol/host redirects from GitHub Releases CDN
+                var redirects = 0
+                while (conn.responseCode in 300..399 && redirects < 5) {
+                    val loc = conn.getHeaderField("Location") ?: break
+                    conn.disconnect()
+                    conn = URL(loc).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 20000
+                    conn.connect()
+                    redirects++
+                }
+
+                val total = conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    FileOutputStream(apkFile).use { output ->
+                        val buf = ByteArray(16384)
+                        var downloaded = 0L
+                        var lastPct = -1
+                        while (true) {
+                            val r = input.read(buf)
+                            if (r <= 0) break
+                            output.write(buf, 0, r)
+                            downloaded += r
+                            if (total > 0) {
+                                val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    runOnUiThread { updateBtn.text = "⬇ Загрузка $pct%" }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val contentUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+                val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(contentUri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+
+                runOnUiThread {
+                    updateBtn.isEnabled = true
+                    updateBtn.text = "🔄 Проверить обновление (.apk)"
+                    startActivity(installIntent)
+                }
+            } catch (ex: Exception) {
+                runOnUiThread {
+                    updateBtn.isEnabled = true
+                    updateBtn.text = "🔄 Проверить обновление (.apk)"
+                    Toast.makeText(this, "Ошибка загрузки: ${ex.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }

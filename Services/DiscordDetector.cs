@@ -13,6 +13,10 @@ public static class DiscordDetector
         "Vesktop"
     };
 
+    private static IntPtr _cachedHwnd;
+    private static bool _cachedIsDiscord;
+    private static long _cachedTick;
+
     public static IntPtr LastDiscordHwnd { get; private set; }
 
     public static bool IsDiscordForeground(out IntPtr hwnd)
@@ -20,24 +24,20 @@ public static class DiscordDetector
         hwnd = Win32.GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return false;
 
-        try
+        long now = Environment.TickCount64;
+        if (hwnd == _cachedHwnd && now - _cachedTick < 250)
         {
-            Win32.GetWindowThreadProcessId(hwnd, out var pid);
-            if (pid == 0) return false;
-
-            using var proc = Process.GetProcessById((int)pid);
-            if (DiscordProcessNames.Contains(proc.ProcessName))
-            {
-                LastDiscordHwnd = hwnd;
-                return true;
-            }
-        }
-        catch
-        {
-            // Process may have exited or access denied
+            if (_cachedIsDiscord) LastDiscordHwnd = hwnd;
+            return _cachedIsDiscord;
         }
 
-        return false;
+        bool result = IsWindowDiscord(hwnd);
+        _cachedHwnd = hwnd;
+        _cachedIsDiscord = result;
+        _cachedTick = now;
+
+        if (result) LastDiscordHwnd = hwnd;
+        return result;
     }
 
     public static bool IsDiscordForeground() => IsDiscordForeground(out _);
@@ -49,9 +49,10 @@ public static class DiscordDetector
 
         foreach (var name in DiscordProcessNames)
         {
+            Process[]? procs = null;
             try
             {
-                var procs = Process.GetProcessesByName(name);
+                procs = Process.GetProcessesByName(name);
                 foreach (var p in procs)
                 {
                     if (p.MainWindowHandle != IntPtr.Zero)
@@ -64,6 +65,13 @@ public static class DiscordDetector
             catch
             {
                 // Ignore inaccessible processes
+            }
+            finally
+            {
+                if (procs != null)
+                {
+                    foreach (var p in procs) p.Dispose();
+                }
             }
         }
 
