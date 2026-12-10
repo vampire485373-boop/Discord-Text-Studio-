@@ -1,0 +1,36 @@
+<Window x:Class="DiscordTextStudio.UI.Mascot3D.PaperPlaneFlightWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        IsHitTestVisible="False"
+        ResizeMode="NoResize">
+
+    <Grid IsHitTestVisible="False">
+        <Viewport3D x:Name="FlightViewport" IsHitTestVisible="False">
+            <Viewport3D.Camera>
+                <PerspectiveCamera x:Name="FlightCamera"
+                                   Position="0, 0, 12"
+                                   LookDirection="0, 0, -1"
+                                   UpDirection="0, 1, 0"
+                                   FieldOfView="45"/>
+            </Viewport3D.Camera>
+
+            <ModelVisual3D>
+                <ModelVisual3D.Content>
+                    <Model3DGroup>
+                        <AmbientLight Color="#605A66"/>
+                        <DirectionalLight Color="#FFF4EE" Direction="-0.4, -0.6, -0.8"/>
+                        <DirectionalLight Color="#E11D48" Direction="0.7, 0.3, 0.5"/>
+                    </Model3DGroup>
+                </ModelVisual3D.Content>
+            </ModelVisual3D>
+
+            <ModelVisual3D x:Name="PlaneVisual"/>
+        </Viewport3D>
+    </Grid>
+</Window>

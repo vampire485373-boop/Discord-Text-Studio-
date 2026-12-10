@@ -5,6 +5,7 @@ using System.Windows;
 using DiscordTextStudio.Native;
 using DiscordTextStudio.Services;
 using DiscordTextStudio.UI;
+using DiscordTextStudio.UI.Mascot3D;
 using WinForms = System.Windows.Forms;
 
 namespace DiscordTextStudio;
@@ -16,6 +17,7 @@ public partial class App : System.Windows.Application
     private WinForms.NotifyIcon? _trayIcon;
     private StudioWindow? _studioWindow;
     private FloatingToolbarWindow? _floatingToolbar;
+    private MascotCompanionWindow? _mascotWindow;
 
     private IntPtr _mouseHook = IntPtr.Zero;
     private IntPtr _keyboardHook = IntPtr.Zero;
@@ -55,8 +57,17 @@ public partial class App : System.Windows.Application
 
         SettingsService.Load();
 
-        _studioWindow = new StudioWindow(ExitApp);
+        _mascotWindow = new MascotCompanionWindow();
+        _studioWindow = new StudioWindow(
+            ExitApp,
+            visible => SetMascotVisible(visible),
+            () => _mascotWindow?.TriggerThrowAnimation());
         _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
+
+        if (SettingsService.Current.EnableMascotCompanion)
+        {
+            _mascotWindow.StartCompanion();
+        }
 
         SetupTrayIcon();
         InstallHooks();
@@ -118,7 +129,20 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(startupItem);
 
-        menu.Items.Add($"🔄 Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
+        var mascotItem = new WinForms.ToolStripMenuItem("3D-маскот у трея")
+        {
+            Checked = SettingsService.Current.EnableMascotCompanion,
+            CheckOnClick = true
+        };
+        mascotItem.CheckedChanged += (_, _) =>
+        {
+            SettingsService.Current.EnableMascotCompanion = mascotItem.Checked;
+            SettingsService.Save();
+            SetMascotVisible(mascotItem.Checked);
+        };
+        menu.Items.Add(mascotItem);
+
+        menu.Items.Add($"Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => ExitApp());
 
@@ -379,10 +403,19 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void SetMascotVisible(bool visible)
+    {
+        if (visible) _mascotWindow?.StartCompanion();
+        else _mascotWindow?.StopCompanion();
+    }
+
     private void ExitApp()
     {
         if (_mouseHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_mouseHook);
         if (_keyboardHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_keyboardHook);
+
+        _mascotWindow?.StopCompanion();
+        _mascotWindow?.Close();
 
         if (_trayIcon != null)
         {

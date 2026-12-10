@@ -788,7 +788,9 @@
                                 <WrapPanel Margin="0,0,0,8">
                                     <CheckBox x:Name="AutoPopupCheck" Style="{StaticResource DiscordToggle}" Content="Авто-панель при выделении в ДС" Margin="0,0,16,6" Checked="OnSettingChanged" Unchecked="OnSettingChanged"/>
                                     <CheckBox x:Name="RestoreClipCheck" Style="{StaticResource DiscordToggle}" Content="Сохранять буфер обмена" Margin="0,0,16,6" Checked="OnSettingChanged" Unchecked="OnSettingChanged"/>
-                                    <CheckBox x:Name="AutoStartCheck" Style="{StaticResource DiscordToggle}" Content="Автозапуск с Windows" Margin="0,0,0,6" Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged"/>
+                                    <CheckBox x:Name="AutoStartCheck" Style="{StaticResource DiscordToggle}" Content="Автозапуск с Windows" Margin="0,0,16,6" Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged"/>
+                                    <CheckBox x:Name="MascotCompanionCheck" Style="{StaticResource DiscordToggle}" Content="3D-маскот у трея" Margin="0,0,16,6" Checked="OnMascotSettingChanged" Unchecked="OnMascotSettingChanged"/>
+                                    <CheckBox x:Name="PaperPlaneAnimCheck" Style="{StaticResource DiscordToggle}" Content="Анимация самолётика в ДС" Margin="0,0,0,6" Checked="OnMascotSettingChanged" Unchecked="OnMascotSettingChanged"/>
                                 </WrapPanel>
                                 <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#949BA4" LineHeight="18">
                                     Хоткеи в Discord: <Run Text="Alt+D" FontWeight="Bold" Foreground="#5865F2"/> (панель у курсора)  •
