@@ -3,10 +3,11 @@
 
   <br /><br />
 
-  [![.NET 9](https://img.shields.io/badge/.NET-9.0%20Windows-5865F2?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-  [![Platform](https://img.shields.io/badge/Discord-Desktop%20%26%20Mobile%20PWA-2AA198?style=for-the-badge&logo=discord&logoColor=white)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)
-  [![Mobile App](https://img.shields.io/badge/📱_Открыть_на_Android_/_iOS-5865F2?style=for-the-badge)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)
-  [![License](https://img.shields.io/badge/License-Source--Available%20Non--Commercial-F2994A?style=for-the-badge)](LICENSE)
+  [![Download Android APK](https://img.shields.io/badge/📥_Скачать_Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vampire485373-boop/Discord-Text-Studio-/releases/latest/download/DiscordTextStudio-Android.apk)
+  [![Download Windows](https://img.shields.io/badge/📥_Скачать_Windows_EXE-5865F2?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/vampire485373-boop/Discord-Text-Studio-/releases/latest/download/DiscordTextStudio-win-x64.zip)
+  [![Web PWA](https://img.shields.io/badge/🌐_Веб_версия_(PWA)-2AA198?style=for-the-badge)](https://vampire485373-boop.github.io/Discord-Text-Studio-/)
+  [![Releases](https://img.shields.io/badge/Все_релизы-GitHub-232428?style=for-the-badge&logo=github)](https://github.com/vampire485373-boop/Discord-Text-Studio-/releases)
+  [![License](https://img.shields.io/badge/License-Non--Commercial-F2994A?style=for-the-badge)](LICENSE)
 
   <h3>Быстрое, красивое и умное оформление текста прямо в приложении Discord Desktop + мобильная PWA-версия</h3>
 </div>
