@@ -1,6 +1,9 @@
 package com.discordtextstudio.overlay
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -10,18 +13,28 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.StyleSpan
 import android.util.Base64
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -41,14 +54,31 @@ import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var headerOverlayPill: TextView
+    private lateinit var headerAccessPill: TextView
+
     private lateinit var overlayStatus: TextView
     private lateinit var accessStatus: TextView
     private lateinit var toggleServiceBtn: Button
-    private lateinit var templatesContainer: LinearLayout
-    private lateinit var previewAvatarImg: ImageView
-    private lateinit var previewAvatarInitials: TextView
-    private lateinit var previewNameView: TextView
     private lateinit var updateBtn: Button
+
+    private lateinit var editorInput: EditText
+    private lateinit var livePreviewBody: TextView
+    private lateinit var editorAvatarImg: ImageView
+    private lateinit var editorAvatarInitials: TextView
+    private lateinit var editorNameView: TextView
+    private lateinit var editorAppBadge: TextView
+
+    private lateinit var templatesContainer: LinearLayout
+
+    private lateinit var profileAvatarImg: ImageView
+    private lateinit var profileAvatarInitials: TextView
+    private lateinit var profileNameView: TextView
+    private lateinit var profileAppBadge: TextView
+
+    private val tabContainers = mutableListOf<View>()
+    private val navButtons = mutableListOf<TextView>()
+    private var currentTabIndex = 0
 
     private val pickAvatarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
@@ -63,7 +93,7 @@ class MainActivity : AppCompatActivity() {
                 val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                 val curr = TemplateStore.getProfile(this)
                 TemplateStore.saveProfile(this, curr.copy(avatarBase64 = b64))
-                refreshProfilePreview()
+                refreshProfileViews()
             }
         } catch (_: Exception) {
             Toast.makeText(this, "Не удалось загрузить картинку", Toast.LENGTH_SHORT).show()
@@ -79,35 +109,151 @@ class MainActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
         }
 
-        val root = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#141519"))
-            isFillViewport = true
-        }
-
-        val col = LinearLayout(this).apply {
+        val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(28))
+            setBackgroundColor(Color.parseColor("#121317"))
         }
 
-        // Header
-        val verName = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0.2"
-        col.addView(TextView(this).apply {
-            text = "✦ Discord Text Studio  v$verName"
-            textSize = 21f
+        // Top Compact Hero Header
+        val verName = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0.3"
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1A1C22"))
+            }
+        }
+        val logo = TextView(this).apply {
+            text = "✦"
+            textSize = 18f
             setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(4))
+            gravity = Gravity.CENTER
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#5865F2"), Color.parseColor("#2AA198"))
+            ).apply { cornerRadius = dp(10).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) }
+        }
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        }
+        titleCol.addView(TextView(this).apply {
+            text = "Discord Text Studio"
+            textSize = 16.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
         })
-        col.addView(TextView(this).apply {
-            text = "Плавающий пузырь и оформление текста поверх Discord на Android"
-            textSize = 13f
+        titleCol.addView(TextView(this).apply {
+            text = "v$verName • Android Studio & Overlay"
+            textSize = 11.5f
             setTextColor(Color.parseColor("#949BA4"))
-            setPadding(0, 0, 0, dp(14))
         })
 
-        // Card 1: Permissions + Android 13-15 Restricted Settings helper
+        val pillsCol = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        headerOverlayPill = makeStatusPill("Оверлей")
+        headerAccessPill = makeStatusPill("Доступ")
+        pillsCol.addView(headerOverlayPill)
+        pillsCol.addView(headerAccessPill)
+
+        header.addView(logo)
+        header.addView(titleCol)
+        header.addView(pillsCol)
+        rootLayout.addView(header)
+
+        // Content Frame
+        val contentFrame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+        }
+
+        val tab1 = wrapScrollPage(buildOverlayTab())
+        val tab2 = wrapScrollPage(buildEditorTab())
+        val tab3 = wrapScrollPage(buildTemplatesTab())
+        val tab4 = wrapScrollPage(buildProfileTab())
+
+        tabContainers.addAll(listOf(tab1, tab2, tab3, tab4))
+        tabContainers.forEachIndexed { idx, v ->
+            v.visibility = if (idx == 0) View.VISIBLE else View.GONE
+            contentFrame.addView(v, MATCH_PARENT, MATCH_PARENT)
+        }
+        rootLayout.addView(contentFrame)
+
+        // Bottom Navigation Bar
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(10), dp(8), dp(10), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#181A20"))
+                setStroke(dp(1), Color.parseColor("#1AFFFFFF"))
+            }
+        }
+        val navLabels = listOf("🚀 Оверлей", "✏ Редактор", "📑 Шаблоны", "👤 Профиль")
+        navLabels.forEachIndexed { idx, label ->
+            val btn = TextView(this).apply {
+                text = label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setOnClickListener { v ->
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    switchTab(idx)
+                }
+            }
+            navButtons.add(btn)
+            bottomNav.addView(btn)
+        }
+        rootLayout.addView(bottomNav)
+
+        setContentView(rootLayout)
+        updateNavStyles()
+        refreshProfileViews()
+        refreshTemplates()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
+    }
+
+    private fun switchTab(index: Int) {
+        if (index == currentTabIndex) return
+        tabContainers[currentTabIndex].visibility = View.GONE
+        currentTabIndex = index
+        val target = tabContainers[index]
+        target.visibility = View.VISIBLE
+        target.alpha = 0f
+        target.translationY = dp(12).toFloat()
+        target.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(180)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+        updateNavStyles()
+    }
+
+    private fun updateNavStyles() {
+        navButtons.forEachIndexed { idx, btn ->
+            val active = idx == currentTabIndex
+            btn.setTextColor(Color.parseColor(if (active) "#FFFFFF" else "#949BA4"))
+            btn.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            btn.background = GradientDrawable().apply {
+                setColor(Color.parseColor(if (active) "#5865F2" else "#00000000"))
+                cornerRadius = dp(10).toFloat()
+            }
+        }
+    }
+
+    private fun buildOverlayTab(): LinearLayout {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
         val permCard = makeCard()
         permCard.addView(makeSectionTitle("1. Разрешения поверх Discord"))
-
         overlayStatus = TextView(this).apply { textSize = 13.5f; setPadding(0, dp(6), 0, dp(6)) }
         permCard.addView(overlayStatus)
         permCard.addView(makeButton("Разрешить «Поверх других окон»", "#2B2D31") {
@@ -121,20 +267,18 @@ class MainActivity : AppCompatActivity() {
         })
 
         permCard.addView(TextView(this).apply {
-            text = "Если пишет «Доступ ограничен» (Android 13–15): открой настройки приложения ниже → ⋮ в углу → «Разрешить ограниченные настройки»."
+            text = "Android 13–15: если пишет «Доступ ограничен», нажми кнопку ниже → ⋮ в углу → «Разрешить ограниченные настройки»."
             textSize = 11.5f
             setTextColor(Color.parseColor("#949BA4"))
             setPadding(0, dp(8), 0, dp(4))
         })
-        permCard.addView(makeButton("⚙ Настройки приложения (снять ограничение)", "#1B1D22") {
+        permCard.addView(makeButton("⚙ Настройки приложения (снять ограничение)", "#1A1C22") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         })
         col.addView(permCard)
 
-        // Card 2: Overlay Control
         val ctrlCard = makeCard()
-        ctrlCard.addView(makeSectionTitle("2. Плавающая панель"))
-
+        ctrlCard.addView(makeSectionTitle("2. Плавающий пузырь ✦"))
         val everywhereSwitch = Switch(this).apply {
             text = "Показывать пузырь везде (не только в Discord)"
             setTextColor(Color.parseColor("#DBDEE1"))
@@ -151,7 +295,7 @@ class MainActivity : AppCompatActivity() {
         }
         ctrlCard.addView(everywhereSwitch)
 
-        toggleServiceBtn = makeButton("🚀 Запустить плавающую панель", "#5865F2") {
+        toggleServiceBtn = makeButton("🚀 Запустить плавающий пузырь", "#5865F2") {
             if (FloatingOverlayService.isRunning) {
                 stopService(Intent(this, FloatingOverlayService::class.java))
                 refreshStatus()
@@ -160,102 +304,158 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Сначала выдай разрешение «Поверх других окон»", Toast.LENGTH_SHORT).show()
                     return@makeButton
                 }
-                val intent = Intent(this, FloatingOverlayService::class.java)
-                ContextCompat.startForegroundService(this, intent)
+                ContextCompat.startForegroundService(this, Intent(this, FloatingOverlayService::class.java))
                 refreshStatus()
             }
         }
         ctrlCard.addView(toggleServiceBtn)
         col.addView(ctrlCard)
 
-        // Card 3: Profile Avatar & Preview
-        val profileCard = makeCard()
-        profileCard.addView(makeSectionTitle("3. Профиль (аватарка и ник)"))
+        val updateCard = makeCard()
+        updateCard.addView(makeSectionTitle("3. Обновления по воздуху (GitHub)"))
+        updateBtn = makeButton("🔄 Проверить обновление (.apk)", "#2B2D31") { checkAndroidUpdates() }
+        updateCard.addView(updateBtn)
+        col.addView(updateCard)
 
-        val previewRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+        return col
+    }
+
+    private fun buildEditorTab(): LinearLayout {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        val editorCard = makeCard()
+        editorCard.addView(makeSectionTitle("Быстрый редактор"))
+
+        // Scrollable Markdown chips
+        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
+        val fmts = listOf(
+            "B" to FormatAction.BOLD, "I" to FormatAction.ITALIC, "BI" to FormatAction.BOLD_ITALIC,
+            "U" to FormatAction.UNDERLINE, "S" to FormatAction.STRIKETHROUGH, "|| ||" to FormatAction.SPOILER,
+            "</>" to FormatAction.INLINE_CODE, "```" to FormatAction.CODE_BLOCK, "± Diff" to FormatAction.DIFF_BLOCK,
+            "> Цитата" to FormatAction.QUOTE, "H1" to FormatAction.HEADING_1, "H2" to FormatAction.HEADING_2,
+            "-#" to FormatAction.SUBTEXT, "╔╗" to FormatAction.FRAME_BOX, "Tx" to FormatAction.CLEAR_FORMATTING
+        )
+        for ((lbl, act) in fmts) {
+            chipRow.addView(makeEditorChip(lbl) { applyEditorTransform { DiscordMarkdown.apply(it, act) } })
+        }
+        chipRow.addView(makeEditorChip("🔴 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.RED, true) } })
+        chipRow.addView(makeEditorChip("🟢 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.GREEN, true) } })
+        chipRow.addView(makeEditorChip("🔵 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.BLUE, true) } })
+        chipRow.addView(makeEditorChip("ᴀʙᴄ") { applyEditorTransform { DiscordMarkdown.applyUnicodeStyle(it, UnicodeStyle.SMALL_CAPS) } })
+        chipRow.addView(makeEditorChip("🕒") {
+            val ts = DiscordMarkdown.formatTimestamp(0, "R")
+            val pos = editorInput.selectionStart.coerceAtLeast(0)
+            editorInput.text.insert(pos, ts)
+        })
+        editorCard.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chipRow)
+        })
+
+        editorInput = EditText(this).apply {
+            hint = "Напиши сообщение, выдели текст и жми кнопки выше..."
+            setHintTextColor(Color.parseColor("#6D727B"))
+            setTextColor(Color.parseColor("#F2F3F5"))
+            minLines = 5
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#313338"))
+                setColor(Color.parseColor("#141519"))
                 cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), Color.parseColor("#1FFFFFFF"))
             }
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(8)
-            }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) { updateEditorPreview() }
+            })
         }
+        editorCard.addView(editorInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(10) })
 
-        val avatarBox = android.widget.FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(10) }
+        val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actionRow.addView(makeActionHalfBtn("📋 Копировать", "#2B2D31", true) {
+            val txt = editorInput.text.toString()
+            if (txt.isNotEmpty()) {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("DiscordTextStudio", txt))
+                Toast.makeText(this, "Скопировано!", Toast.LENGTH_SHORT).show()
+            }
+        })
+        actionRow.addView(makeActionHalfBtn("🚀 В Discord", "#5865F2", false) {
+            val txt = editorInput.text.toString()
+            if (txt.isNotEmpty()) {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("DiscordTextStudio", txt))
+            }
+            val launch = packageManager.getLaunchIntentForPackage("com.discord")
+            if (launch != null) startActivity(launch)
+            else Toast.makeText(this, "Текст скопирован! Открой Discord", Toast.LENGTH_SHORT).show()
+        })
+        editorCard.addView(actionRow)
+        col.addView(editorCard)
+
+        // Live Discord Preview Card
+        val prevCard = makeCard("#313338")
+        prevCard.addView(TextView(this).apply {
+            text = "ПРЕДПРОСМОТР В DISCORD"
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#949BA4"))
+            setPadding(0, 0, 0, dp(10))
+        })
+
+        val msgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val avaBox = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) }
         }
-        previewAvatarInitials = TextView(this).apply {
+        editorAvatarInitials = TextView(this).apply {
             text = "DS"
             setTextColor(Color.WHITE)
-            textSize = 14f
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#5865F2"))
-            }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5865F2")) }
         }
-        previewAvatarImg = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            visibility = View.GONE
-        }
-        avatarBox.addView(previewAvatarInitials, MATCH_PARENT, MATCH_PARENT)
-        avatarBox.addView(previewAvatarImg, MATCH_PARENT, MATCH_PARENT)
+        editorAvatarImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
+        avaBox.addView(editorAvatarInitials, MATCH_PARENT, MATCH_PARENT)
+        avaBox.addView(editorAvatarImg, MATCH_PARENT, MATCH_PARENT)
 
-        previewNameView = TextView(this).apply {
-            text = "Ты"
-            textSize = 15f
-            setTextColor(Color.WHITE)
-        }
-        previewRow.addView(avatarBox)
-        previewRow.addView(previewNameView)
-        profileCard.addView(previewRow)
-
-        val profileNameInput = EditText(this).apply {
-            setText(TemplateStore.getProfile(this@MainActivity).name)
-            hint = "Твой никнейм в Discord"
-            setHintTextColor(Color.parseColor("#6D727B"))
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#18191D"))
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-        }
-        profileCard.addView(profileNameInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
-
-        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnRow.addView(Button(this).apply {
-            text = "🖼 Выбрать аву"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#2B2D31"))
-            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
-            setOnClickListener { pickAvatarLauncher.launch("image/*") }
-        })
-        btnRow.addView(Button(this).apply {
-            text = "💾 Сохранить ник"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#5865F2"))
+        val rightCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-            setOnClickListener {
-                val n = profileNameInput.text.toString().trim().ifEmpty { "Ты" }
-                val curr = TemplateStore.getProfile(this@MainActivity)
-                TemplateStore.saveProfile(this@MainActivity, curr.copy(name = n))
-                refreshProfilePreview()
-                Toast.makeText(this@MainActivity, "Профиль сохранён", Toast.LENGTH_SHORT).show()
-            }
+        }
+        val metaRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        editorNameView = TextView(this).apply { text = "Ты"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) }
+        editorAppBadge = makeAppBadge()
+        metaRow.addView(editorNameView)
+        metaRow.addView(editorAppBadge)
+        metaRow.addView(TextView(this).apply {
+            text = "  Сегодня"
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#949BA4"))
         })
-        profileCard.addView(btnRow)
-        col.addView(profileCard)
+        rightCol.addView(metaRow)
 
-        // Card 4: Custom Templates
+        livePreviewBody = TextView(this).apply {
+            textSize = 14f
+            setTextColor(Color.parseColor("#DBDEE1"))
+            setPadding(0, dp(4), 0, 0)
+            text = "Предпросмотр появится здесь..."
+        }
+        rightCol.addView(livePreviewBody)
+
+        msgRow.addView(avaBox)
+        msgRow.addView(rightCol)
+        prevCard.addView(msgRow)
+        col.addView(prevCard)
+
+        return col
+    }
+
+    private fun buildTemplatesTab(): LinearLayout {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val tplCard = makeCard()
-        tplCard.addView(makeSectionTitle("4. Свои шаблоны для больших текстов"))
+        tplCard.addView(makeSectionTitle("Свои шаблоны для больших текстов"))
         tplCard.addView(TextView(this).apply {
-            text = "Используй {text} для вставки выделенного/набранного текста и {date} для таймстампа."
+            text = "Используй {text} для оборачивания большого текста и {date} для таймстампа."
             textSize = 12f
             setTextColor(Color.parseColor("#949BA4"))
             setPadding(0, dp(4), 0, dp(10))
@@ -265,17 +465,17 @@ class MainActivity : AppCompatActivity() {
             hint = "Название шаблона"
             setHintTextColor(Color.parseColor("#6D727B"))
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#18191D"))
             setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#141519")); cornerRadius = dp(8).toFloat() }
         }
         val bodyInput = EditText(this).apply {
             hint = "Макет шаблона, например:\n# 📢 Заголовок\n> {text}\n-# {date}"
             setHintTextColor(Color.parseColor("#6D727B"))
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#18191D"))
             minLines = 3
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#141519")); cornerRadius = dp(8).toFloat() }
         }
         tplCard.addView(nameInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
         tplCard.addView(bodyInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
@@ -299,47 +499,167 @@ class MainActivity : AppCompatActivity() {
         }
         tplCard.addView(templatesContainer)
         col.addView(tplCard)
+        return col
+    }
 
-        // Card 5: OTA Update Check
-        val updateCard = makeCard()
-        updateCard.addView(makeSectionTitle("5. Обновления по воздуху (GitHub)"))
-        updateBtn = makeButton("🔄 Проверить обновление (.apk)", "#2B2D31") {
-            checkAndroidUpdates()
+    private fun buildProfileTab(): LinearLayout {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val profileCard = makeCard()
+        profileCard.addView(makeSectionTitle("Профиль в предпросмотре"))
+
+        val previewRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#313338")); cornerRadius = dp(10).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                topMargin = dp(10)
+                bottomMargin = dp(10)
+            }
         }
-        updateCard.addView(updateBtn)
-        col.addView(updateCard)
+        val avatarBox = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(10) }
+        }
+        profileAvatarInitials = TextView(this).apply {
+            text = "DS"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5865F2")) }
+        }
+        profileAvatarImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
+        avatarBox.addView(profileAvatarInitials, MATCH_PARENT, MATCH_PARENT)
+        avatarBox.addView(profileAvatarImg, MATCH_PARENT, MATCH_PARENT)
 
-        root.addView(col)
-        setContentView(root)
-        refreshProfilePreview()
-        refreshTemplates()
+        profileNameView = TextView(this).apply { text = "Ты"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) }
+        profileAppBadge = makeAppBadge()
+        previewRow.addView(avatarBox)
+        previewRow.addView(profileNameView)
+        previewRow.addView(profileAppBadge)
+        profileCard.addView(previewRow)
+
+        val profileNameInput = EditText(this).apply {
+            setText(TemplateStore.getProfile(this@MainActivity).name)
+            hint = "Твой никнейм в Discord"
+            setHintTextColor(Color.parseColor("#6D727B"))
+            setTextColor(Color.WHITE)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#141519")); cornerRadius = dp(8).toFloat() }
+        }
+        profileCard.addView(profileNameInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
+
+        // Role colors
+        val colorRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(10)) }
+        listOf("#FFFFFF", "#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#00A8FC").forEach { hex ->
+            colorRow.addView(View(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor(hex))
+                    setStroke(dp(1), Color.parseColor("#88FFFFFF"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) }
+                setOnClickListener {
+                    val curr = TemplateStore.getProfile(this@MainActivity)
+                    TemplateStore.saveProfile(this@MainActivity, curr.copy(roleColor = hex))
+                    refreshProfileViews()
+                }
+            })
+        }
+        profileCard.addView(colorRow)
+
+        val appSwitch = Switch(this).apply {
+            text = "Показывать значок APP"
+            setTextColor(Color.parseColor("#DBDEE1"))
+            isChecked = TemplateStore.getProfile(this@MainActivity).showBotBadge
+            setPadding(0, 0, 0, dp(10))
+            setOnCheckedChangeListener { _, checked ->
+                val curr = TemplateStore.getProfile(this@MainActivity)
+                TemplateStore.saveProfile(this@MainActivity, curr.copy(showBotBadge = checked))
+                refreshProfileViews()
+            }
+        }
+        profileCard.addView(appSwitch)
+
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(makeActionHalfBtn("🖼 Выбрать аву", "#2B2D31", true) {
+            pickAvatarLauncher.launch("image/*")
+        })
+        btnRow.addView(makeActionHalfBtn("💾 Сохранить ник", "#5865F2", false) {
+            val n = profileNameInput.text.toString().trim().ifEmpty { "Ты" }
+            val curr = TemplateStore.getProfile(this@MainActivity)
+            TemplateStore.saveProfile(this@MainActivity, curr.copy(name = n))
+            refreshProfileViews()
+            Toast.makeText(this@MainActivity, "Профиль сохранён", Toast.LENGTH_SHORT).show()
+        })
+        profileCard.addView(btnRow)
+        col.addView(profileCard)
+        return col
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshStatus()
+    private fun applyEditorTransform(transform: (String) -> String) {
+        val start = editorInput.selectionStart.coerceAtLeast(0)
+        val end = editorInput.selectionEnd.coerceAtLeast(0)
+        val text = editorInput.text.toString()
+        val s = minOf(start, end)
+        val e = maxOf(start, end)
+        val selected = text.substring(s, e)
+        val replaced = transform(selected)
+        editorInput.text.replace(s, e, replaced)
+        editorInput.setSelection(s, s + replaced.length)
     }
 
-    private fun refreshProfilePreview() {
+    private fun updateEditorPreview() {
+        val raw = editorInput.text.toString()
+        if (raw.isEmpty()) {
+            livePreviewBody.text = "Предпросмотр появится здесь..."
+            return
+        }
+        val sb = SpannableStringBuilder(raw)
+        Regex("\\*\\*(.+?)\\*\\*(?!\\*)").findAll(raw).forEach { m ->
+            sb.setSpan(StyleSpan(Typeface.BOLD), m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        Regex("\\*(.+?)\\*(?!\\*)").findAll(raw).forEach { m ->
+            sb.setSpan(StyleSpan(Typeface.ITALIC), m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        livePreviewBody.text = sb
+    }
+
+    private fun refreshProfileViews() {
         val profile = TemplateStore.getProfile(this)
-        previewNameView.text = profile.name
-        previewNameView.setTextColor(runCatching { Color.parseColor(profile.roleColor) }.getOrDefault(Color.WHITE))
-        previewAvatarInitials.text = profile.name.take(2).uppercase()
+        val roleColor = runCatching { Color.parseColor(profile.roleColor) }.getOrDefault(Color.WHITE)
+        val initials = profile.name.take(2).uppercase()
 
+        listOf(profileNameView, editorNameView).forEach {
+            it.text = profile.name
+            it.setTextColor(roleColor)
+        }
+        listOf(profileAppBadge, editorAppBadge).forEach {
+            it.visibility = if (profile.showBotBadge) View.VISIBLE else View.GONE
+        }
+        listOf(profileAvatarInitials, editorAvatarInitials).forEach {
+            it.text = initials
+        }
+
+        var circleBmp: Bitmap? = null
         if (profile.avatarBase64.isNotBlank()) {
             try {
                 val bytes = Base64.decode(profile.avatarBase64, Base64.DEFAULT)
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                if (bmp != null) {
-                    previewAvatarImg.setImageBitmap(toCircleBitmap(bmp))
-                    previewAvatarImg.visibility = View.VISIBLE
-                    previewAvatarInitials.visibility = View.GONE
-                    return
-                }
+                if (bmp != null) circleBmp = toCircleBitmap(bmp)
             } catch (_: Exception) {}
         }
-        previewAvatarImg.visibility = View.GONE
-        previewAvatarInitials.visibility = View.VISIBLE
+
+        val pairs = listOf(profileAvatarImg to profileAvatarInitials, editorAvatarImg to editorAvatarInitials)
+        for ((img, ini) in pairs) {
+            if (circleBmp != null) {
+                img.setImageBitmap(circleBmp)
+                img.visibility = View.VISIBLE
+                ini.visibility = View.GONE
+            } else {
+                img.visibility = View.GONE
+                ini.visibility = View.VISIBLE
+            }
+        }
     }
 
     private fun toCircleBitmap(src: Bitmap): Bitmap {
@@ -357,7 +677,7 @@ class MainActivity : AppCompatActivity() {
     private fun checkAndroidUpdates() {
         updateBtn.isEnabled = false
         updateBtn.text = "⏳ Проверка GitHub..."
-        val current = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0.2"
+        val current = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0.3"
 
         thread {
             try {
@@ -366,16 +686,14 @@ class MainActivity : AppCompatActivity() {
                     readTimeout = 8000
                     setRequestProperty("User-Agent", "DiscordTextStudio-Android")
                 }
-                val code = conn.responseCode
-                if (code == 404) {
+                if (conn.responseCode == 404) {
                     runOnUiThread {
                         updateBtn.isEnabled = true
                         updateBtn.text = "✅ Установлена v$current"
                     }
                     return@thread
                 }
-                val body = conn.inputStream.bufferedReader().readText()
-                val json = JSONObject(body)
+                val json = JSONObject(conn.inputStream.bufferedReader().readText())
                 val latest = json.optString("tag_name", current).trimStart('v', 'V')
                 var apkUrl: String? = null
                 val assets = json.optJSONArray("assets")
@@ -437,7 +755,21 @@ class MainActivity : AppCompatActivity() {
         accessStatus.text = if (accessOn) "✅ Спец. возможности: Включены" else "⚠ Спец. возможности: Выключены"
         accessStatus.setTextColor(Color.parseColor(if (accessOn) "#57F287" else "#F0B232"))
 
-        toggleServiceBtn.text = if (FloatingOverlayService.isRunning) "⏹ Остановить плавающую панель" else "🚀 Запустить плавающую панель"
+        val running = FloatingOverlayService.isRunning
+        toggleServiceBtn.text = if (running) "⏹ Остановить плавающий пузырь" else "🚀 Запустить плавающий пузырь"
+
+        updatePill(headerOverlayPill, running, "#57F287", "#949BA4")
+        updatePill(headerAccessPill, accessOn, "#57F287", "#F0B232")
+    }
+
+    private fun updatePill(pill: TextView, active: Boolean, activeHex: String, inactiveHex: String) {
+        val col = Color.parseColor(if (active) activeHex else inactiveHex)
+        pill.setTextColor(col)
+        pill.background = GradientDrawable().apply {
+            setColor(Color.parseColor("#121317"))
+            cornerRadius = dp(12).toFloat()
+            setStroke(dp(1), col)
+        }
     }
 
     private fun refreshTemplates() {
@@ -448,35 +780,96 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(4), 0, dp(4))
             }
-            val label = TextView(this).apply {
+            val applyBtn = TextView(this).apply {
                 text = "⭐ ${tpl.name}"
                 setTextColor(Color.parseColor("#DBDEE1"))
                 textSize = 13.5f
-                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                background = GradientDrawable().apply { setColor(Color.parseColor("#2B2D31")); cornerRadius = dp(8).toFloat() }
+                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    val curr = editorInput.text.toString()
+                    editorInput.setText(DiscordMarkdown.applyTemplate(tpl.content, curr))
+                    switchTab(1)
+                }
             }
             val delBtn = Button(this).apply {
-                text = "Удалить"
-                textSize = 12f
+                text = "✕"
+                textSize = 13f
                 setTextColor(Color.parseColor("#F23F43"))
-                setBackgroundColor(Color.parseColor("#2B2D31"))
+                background = GradientDrawable().apply { setColor(Color.parseColor("#2B2D31")); cornerRadius = dp(8).toFloat() }
+                layoutParams = LinearLayout.LayoutParams(dp(44), WRAP_CONTENT)
                 setOnClickListener {
                     TemplateStore.deleteTemplate(this@MainActivity, tpl.name)
                     refreshTemplates()
                 }
             }
-            row.addView(label)
+            row.addView(applyBtn)
             row.addView(delBtn)
             templatesContainer.addView(row)
         }
     }
 
+    private fun wrapScrollPage(child: View): ScrollView = ScrollView(this).apply {
+        isFillViewport = true
+        setPadding(dp(14), dp(12), dp(14), dp(16))
+        clipToPadding = false
+        addView(child)
+    }
+
+    private fun makeStatusPill(label: String): TextView = TextView(this).apply {
+        text = "● $label"
+        textSize = 10.5f
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(5) }
+    }
+
+    private fun makeAppBadge(): TextView = TextView(this).apply {
+        text = "APP"
+        textSize = 9.5f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(Color.WHITE)
+        setPadding(dp(5), dp(1), dp(5), dp(1))
+        background = GradientDrawable().apply { setColor(Color.parseColor("#5865F2")); cornerRadius = dp(4).toFloat() }
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(6) }
+        visibility = View.GONE
+    }
+
+    private fun makeEditorChip(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label
+        textSize = 12.5f
+        setTextColor(Color.parseColor("#DBDEE1"))
+        setPadding(dp(11), dp(8), dp(11), dp(8))
+        background = GradientDrawable().apply {
+            setColor(Color.parseColor("#2B2D31"))
+            cornerRadius = dp(8).toFloat()
+            setStroke(dp(1), Color.parseColor("#22FFFFFF"))
+        }
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(6) }
+        setOnClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onClick()
+        }
+    }
+
+    private fun makeActionHalfBtn(label: String, hexBg: String, marginRight: Boolean, onClick: () -> Unit): Button = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setTextColor(Color.WHITE)
+        background = GradientDrawable().apply { setColor(Color.parseColor(hexBg)); cornerRadius = dp(10).toFloat() }
+        layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+            if (marginRight) marginEnd = dp(8)
+        }
+        setOnClickListener { onClick() }
+    }
+
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun makeCard(): LinearLayout = LinearLayout(this).apply {
+    private fun makeCard(bgHex: String = "#1D1F26"): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(14), dp(14), dp(14))
         background = GradientDrawable().apply {
-            setColor(Color.parseColor("#202227"))
+            setColor(Color.parseColor(bgHex))
             cornerRadius = dp(14).toFloat()
             setStroke(dp(1), Color.parseColor("#22FFFFFF"))
         }
@@ -488,6 +881,7 @@ class MainActivity : AppCompatActivity() {
     private fun makeSectionTitle(text: String): TextView = TextView(this).apply {
         this.text = text
         textSize = 15f
+        setTypeface(null, Typeface.BOLD)
         setTextColor(Color.WHITE)
     }
 
@@ -499,9 +893,12 @@ class MainActivity : AppCompatActivity() {
             setColor(Color.parseColor(hexBg))
             cornerRadius = dp(10).toFloat()
         }
-        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = dp(4)
+        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply {
+            topMargin = dp(5)
         }
-        setOnClickListener { onClick() }
+        setOnClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onClick()
+        }
     }
 }

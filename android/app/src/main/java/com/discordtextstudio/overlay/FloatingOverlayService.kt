@@ -1,5 +1,6 @@
 package com.discordtextstudio.overlay
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,9 +15,12 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -44,8 +48,18 @@ class FloatingOverlayService : Service() {
                 svc.bubbleView?.post {
                     val showAlways = TemplateStore.isShowEverywhere(context)
                     val shouldShow = isInDiscord || showAlways
-                    svc.bubbleView?.visibility = if (shouldShow) View.VISIBLE else View.GONE
-                    if (!shouldShow) {
+                    val bubble = svc.bubbleView ?: return@post
+                    if (shouldShow && bubble.visibility != View.VISIBLE) {
+                        bubble.visibility = View.VISIBLE
+                        bubble.scaleX = 0.4f
+                        bubble.scaleY = 0.4f
+                        bubble.alpha = 0f
+                        bubble.animate().scaleX(1f).scaleY(1f).alpha(0.75f)
+                            .setDuration(200)
+                            .setInterpolator(OvershootInterpolator(1.3f))
+                            .start()
+                    } else if (!shouldShow) {
+                        bubble.visibility = View.GONE
                         svc.collapsePanel()
                     }
                 }
@@ -58,6 +72,7 @@ class FloatingOverlayService : Service() {
     private var panelView: LinearLayout? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var isPanelOpen = false
+    private var snapAnimator: ValueAnimator? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -89,6 +104,7 @@ class FloatingOverlayService : Service() {
     override fun onDestroy() {
         isRunning = false
         activeInstance = null
+        snapAnimator?.cancel()
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
         panelView?.let { runCatching { windowManager.removeView(it) } }
         super.onDestroy()
@@ -97,7 +113,6 @@ class FloatingOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
     private fun screenWidth(): Int = resources.displayMetrics.widthPixels
     private fun screenHeight(): Int = resources.displayMetrics.heightPixels
 
@@ -130,23 +145,23 @@ class FloatingOverlayService : Service() {
     }
 
     private fun createBubble() {
-        val size = dp(48)
+        val size = dp(50)
         val bg = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.parseColor("#5865F2"), Color.parseColor("#2AA198"))
         ).apply {
             shape = GradientDrawable.OVAL
-            setStroke(dp(1), Color.parseColor("#88FFFFFF"))
+            setStroke(dp(1), Color.parseColor("#99FFFFFF"))
         }
 
         val bubble = TextView(this).apply {
             text = "✦"
-            textSize = 21f
+            textSize = 22f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             background = bg
-            alpha = 0.72f
-            elevation = dp(8).toFloat()
+            alpha = 0.75f
+            elevation = dp(10).toFloat()
             val show = DiscordAccessibilityService.isInDiscord || TemplateStore.isShowEverywhere(this@FloatingOverlayService)
             visibility = if (show) View.VISIBLE else View.GONE
         }
@@ -168,10 +183,11 @@ class FloatingOverlayService : Service() {
         var touchY = 0f
         var moved = false
 
-        bubble.setOnTouchListener { _, ev ->
+        bubble.setOnTouchListener { v, ev ->
             when (ev.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    bubble.alpha = 1.0f
+                    snapAnimator?.cancel()
+                    bubble.animate().scaleX(1.1f).scaleY(1.1f).alpha(1.0f).setDuration(90).start()
                     startX = params.x
                     startY = params.y
                     touchX = ev.rawX
@@ -184,17 +200,19 @@ class FloatingOverlayService : Service() {
                     val dy = (ev.rawY - touchY).toInt()
                     if (abs(dx) > dp(5) || abs(dy) > dp(5)) moved = true
                     params.x = (startX + dx).coerceIn(0, (screenWidth() - size).coerceAtLeast(0))
-                    params.y = (startY + dy).coerceIn(dp(24), (screenHeight() - size - dp(40)).coerceAtLeast(dp(24)))
+                    params.y = (startY + dy).coerceIn(dp(36), (screenHeight() - size - dp(48)).coerceAtLeast(dp(36)))
                     windowManager.updateViewLayout(bubble, params)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
+                    bubble.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start()
                     if (!moved) {
+                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         togglePanel()
                     } else {
-                        snapBubbleToEdge()
+                        snapBubbleToEdgeSmooth()
                     }
-                    if (!isPanelOpen) bubble.alpha = 0.72f
+                    if (!isPanelOpen) bubble.animate().alpha(0.75f).setDuration(180).start()
                     true
                 }
                 else -> false
@@ -206,23 +224,33 @@ class FloatingOverlayService : Service() {
         windowManager.addView(bubble, params)
     }
 
-    private fun snapBubbleToEdge() {
+    private fun snapBubbleToEdgeSmooth() {
         val bubble = bubbleView ?: return
         val params = bubbleParams ?: return
-        val size = dp(48)
+        val size = dp(50)
         val margin = dp(10)
-        val center = params.x + size / 2
-        params.x = if (center < screenWidth() / 2) margin else (screenWidth() - size - margin).coerceAtLeast(margin)
-        runCatching { windowManager.updateViewLayout(bubble, params) }
+        val startX = params.x
+        val targetX = if (startX + size / 2 < screenWidth() / 2) margin else (screenWidth() - size - margin).coerceAtLeast(margin)
+
+        snapAnimator?.cancel()
+        snapAnimator = ValueAnimator.ofInt(startX, targetX).apply {
+            duration = 220
+            interpolator = OvershootInterpolator(0.9f)
+            addUpdateListener { anim ->
+                params.x = anim.animatedValue as Int
+                runCatching { windowManager.updateViewLayout(bubble, params) }
+            }
+            start()
+        }
     }
 
     private fun clampBubbleToScreen() {
         val bubble = bubbleView ?: return
         val params = bubbleParams ?: return
-        val size = dp(48)
+        val size = dp(50)
         val margin = dp(10)
         params.x = if (params.x < screenWidth() / 2) margin else (screenWidth() - size - margin).coerceAtLeast(margin)
-        params.y = params.y.coerceIn(dp(24), (screenHeight() - size - dp(40)).coerceAtLeast(dp(24)))
+        params.y = params.y.coerceIn(dp(36), (screenHeight() - size - dp(48)).coerceAtLeast(dp(36)))
         runCatching { windowManager.updateViewLayout(bubble, params) }
     }
 
@@ -232,27 +260,35 @@ class FloatingOverlayService : Service() {
 
     private fun collapsePanel() {
         isPanelOpen = false
-        bubbleView?.alpha = 0.72f
-        panelView?.let {
-            runCatching { windowManager.removeView(it) }
-        }
+        bubbleView?.animate()?.alpha(0.75f)?.setDuration(150)?.start()
+        val existing = panelView ?: return
         panelView = null
+        existing.animate()
+            .alpha(0f)
+            .scaleX(0.92f)
+            .scaleY(0.92f)
+            .setDuration(120)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction {
+                runCatching { windowManager.removeView(existing) }
+            }
+            .start()
     }
 
     private fun expandPanel() {
         collapsePanel()
         isPanelOpen = true
-        bubbleView?.alpha = 1.0f
+        bubbleView?.animate()?.alpha(1.0f)?.setDuration(120)?.start()
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setPadding(dp(11), dp(11), dp(11), dp(11))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#F518191D"))
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.parseColor("#775865F2"))
+                setColor(Color.parseColor("#F514151A"))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.parseColor("#885865F2"))
             }
-            elevation = dp(14).toFloat()
+            elevation = dp(16).toFloat()
         }
 
         // Row 1: Markdown tools
@@ -285,7 +321,7 @@ class FloatingOverlayService : Service() {
         // Row 2: ANSI Colors + Unicode + Timestamp
         val row2 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(7), 0, 0)
         }
         val ansiColors = listOf(
             "#DC322F" to AnsiColor.RED,
@@ -319,17 +355,23 @@ class FloatingOverlayService : Service() {
         })
         container.addView(wrapScroll(row2))
 
-        // Row 3: Custom User Templates + Close
+        // Row 3: Custom User Templates + Studio + Close
         val row3 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(7), 0, 0)
         }
         for (tpl in TemplateStore.getTemplates(this)) {
             row3.addView(makeChip("⭐ ${tpl.name}", "#C9CDFB") {
                 applyToDiscord { DiscordMarkdown.applyTemplate(tpl.content, it) }
             })
         }
-        row3.addView(makeChip("✕ Закрыть", "#F23F43") { collapsePanel() })
+        row3.addView(makeChip("✦ Студия", "#57F287") {
+            collapsePanel()
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            })
+        })
+        row3.addView(makeChip("✕", "#F23F43") { collapsePanel() })
         container.addView(wrapScroll(row3))
 
         val maxW = (screenWidth() * 0.94).toInt()
@@ -339,14 +381,13 @@ class FloatingOverlayService : Service() {
         )
         val panelH = container.measuredHeight
         val bubbleY = bubbleParams?.y ?: dp(200)
-        val bubbleH = dp(48)
+        val bubbleH = dp(50)
 
-        // Open below bubble if room exists, otherwise open above bubble!
-        val placeAbove = bubbleY + bubbleH + dp(12) + panelH > screenHeight() - dp(30)
+        val placeAbove = bubbleY + bubbleH + dp(14) + panelH > screenHeight() - dp(36)
         val targetY = if (placeAbove) {
-            (bubbleY - panelH - dp(8)).coerceAtLeast(dp(24))
+            (bubbleY - panelH - dp(8)).coerceAtLeast(dp(36))
         } else {
-            (bubbleY + bubbleH + dp(8)).coerceAtMost((screenHeight() - panelH - dp(24)).coerceAtLeast(dp(24)))
+            (bubbleY + bubbleH + dp(8)).coerceAtMost((screenHeight() - panelH - dp(36)).coerceAtLeast(dp(36)))
         }
 
         val params = WindowManager.LayoutParams(
@@ -369,8 +410,22 @@ class FloatingOverlayService : Service() {
             }
         }
 
+        container.alpha = 0f
+        container.scaleX = 0.88f
+        container.scaleY = 0.88f
+        container.translationY = if (placeAbove) dp(10).toFloat() else -dp(10).toFloat()
+
         panelView = container
         windowManager.addView(container, params)
+
+        container.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .translationY(0f)
+            .setDuration(180)
+            .setInterpolator(OvershootInterpolator(1.05f))
+            .start()
     }
 
     private fun wrapScroll(child: View): HorizontalScrollView =
@@ -384,23 +439,29 @@ class FloatingOverlayService : Service() {
             text = label
             textSize = 13f
             setTextColor(Color.parseColor(textHex))
-            setPadding(dp(11), dp(7), dp(11), dp(7))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#2B2D31"))
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), Color.parseColor("#22FFFFFF"))
+                setColor(Color.parseColor("#24262C"))
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), Color.parseColor("#2AFFFFFF"))
             }
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = dp(6) }
             layoutParams = lp
-            setOnClickListener { onClick() }
+            setOnClickListener { v ->
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60).withEndAction {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+                    onClick()
+                }.start()
+            }
         }
     }
 
     private fun makeColorDot(hex: String, onClick: () -> Unit): View {
-        val size = dp(26)
+        val size = dp(28)
         return View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -409,10 +470,13 @@ class FloatingOverlayService : Service() {
             }
             val lp = LinearLayout.LayoutParams(size, size).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                marginEnd = dp(6)
+                marginEnd = dp(7)
             }
             layoutParams = lp
-            setOnClickListener { onClick() }
+            setOnClickListener { v ->
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            }
         }
     }
 

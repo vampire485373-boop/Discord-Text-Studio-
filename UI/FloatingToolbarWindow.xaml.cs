@@ -91,8 +91,12 @@ public partial class FloatingToolbarWindow : Window
         Left = left;
         Top = top;
         Opacity = 0;
+        RootSlideTransform.Y = 10;
         Show();
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110)));
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
+        RootSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
 
         _focusGuardTimer.Start();
         _idleTimer.Stop();

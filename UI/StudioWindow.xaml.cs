@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DiscordTextStudio.Services;
@@ -94,6 +95,36 @@ public partial class StudioWindow : Window
         PanelAnsi.Visibility = TabAnsi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelTemplates.Visibility = TabTemplates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelWebhook.Visibility = TabWebhook.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        UIElement? active = TabFormat.IsChecked == true ? PanelFormat
+            : TabAnsi.IsChecked == true ? PanelAnsi
+            : TabTemplates.IsChecked == true ? PanelTemplates
+            : PanelWebhook;
+
+        if (active != null) AnimatePanelIn(active);
+    }
+
+    private static void AnimatePanelIn(UIElement panel)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        panel.Opacity = 0;
+        panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        if (panel.RenderTransform is TranslateTransform tt)
+        {
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        }
+    }
+
+    private async Task ShowToastAsync(string message)
+    {
+        StudioToastText.Text = message;
+        StudioToast.Visibility = Visibility.Visible;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+        await Task.Delay(1700);
+        StudioToast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(220)));
+        await Task.Delay(230);
+        StudioToast.Visibility = Visibility.Collapsed;
     }
 
     private void OnSettingChanged(object sender, RoutedEventArgs e)
@@ -458,6 +489,7 @@ public partial class StudioWindow : Window
 
         SettingsService.SaveCustomTemplate(name, "Пользовательский", content);
         RefreshCustomTemplates();
+        _ = ShowToastAsync($"✅ Шаблон «{name}» сохранён");
     }
 
     private void OnExportTemplatesClick(object sender, RoutedEventArgs e)
@@ -662,13 +694,7 @@ public partial class StudioWindow : Window
     {
         if (string.IsNullOrEmpty(EditorBox.Text)) return;
         await ClipboardFormatter.TrySetClipboardTextAsync(EditorBox.Text);
-        if (sender is System.Windows.Controls.Button btn)
-        {
-            var prev = btn.Content;
-            btn.Content = "✅ Скопировано";
-            await Task.Delay(1200);
-            btn.Content = prev;
-        }
+        _ = ShowToastAsync("✅ Скопировано в буфер");
     }
 
     private async void OnPasteToDiscordClick(object sender, RoutedEventArgs e)
