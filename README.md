@@ -5,7 +5,7 @@
 
   [![.NET 9](https://img.shields.io/badge/.NET-9.0%20Windows-5865F2?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
   [![Platform](https://img.shields.io/badge/Discord-Desktop%20%26%20Mobile%20PWA-2AA198?style=for-the-badge&logo=discord&logoColor=white)](#)
-  [![License](https://img.shields.io/badge/License-MIT-232428?style=for-the-badge)](LICENSE)
+  [![License](https://img.shields.io/badge/License-Source--Available%20Non--Commercial-F2994A?style=for-the-badge)](LICENSE)
 
   <h3>Быстрое, красивое и умное оформление текста прямо в приложении Discord Desktop + мобильная PWA-версия</h3>
 </div>
@@ -24,7 +24,7 @@
   - **1-клик «Вставить в Discord»** и **«Взять из ДС»**.
 
 ### 📱 Мобильная версия (Web / PWA в `docs/`)
-- Адаптивный мобильный интерфейс в папке [`docs/`](docs/index.html) — можно включить **GitHub Pages** прямо из настроек репозитория (`Deploy from branch -> /docs`) и установить на Android/iOS как приложение («Добавить на экран Домой»).
+- Адаптивный мобильный интерфейс в папке [`docs/`](docs/index.html) — открывается через **GitHub Pages**: `https://vampire485373-boop.github.io/Discord-Text-Studio-/` (включается в `Settings → Pages → Branch: main → /docs`) и устанавливается на Android/iOS как приложение («Добавить на экран Домой»).
 - Все те же инструменты: Markdown, ANSI-цвета и плашки фона, Diff, таймстампы, Unicode-шрифты, свои шаблоны в `localStorage` и кнопка **«Поделиться»** прямо в мобильный Discord.
 
 ---
@@ -65,13 +65,21 @@
 Требуется [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) (Windows 10/11):
 
 ```powershell
-git clone https://github.com/<ТВОЙ_НИК>/DiscordTextStudio.git
-cd DiscordTextStudio
+git clone https://github.com/vampire485373-boop/Discord-Text-Studio-.git
+cd Discord-Text-Studio-
 dotnet build -c Release
 .\bin\Release\net9.0-windows\DiscordTextStudio.exe
 ```
 
 После запуска иконка появится в системном трее (правый нижний угол панели задач).
+
+---
+
+## 📄 Лицензия
+
+Код распространяется по лицензии **Source-Available Non-Commercial** ([LICENSE](LICENSE)):
+- ✅ Разрешено просматривать, скачивать, собирать и использовать для личных и некоммерческих целей.
+- ❌ Запрещена продажа, коммерческое распространение и использование в платных продуктах без письменного согласия автора.
 
 ---
 
