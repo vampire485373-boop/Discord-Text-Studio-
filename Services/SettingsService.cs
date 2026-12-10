@@ -27,6 +27,7 @@ public sealed class AppSettings
     // 3D Mascot settings
     public bool EnableMascotCompanion { get; set; } = true;
     public bool EnablePaperPlaneAnimation { get; set; } = true;
+    public string CustomMascotPath { get; set; } = string.Empty;
     public double MascotLeft { get; set; } = double.NaN;
     public double MascotTop { get; set; } = double.NaN;
 

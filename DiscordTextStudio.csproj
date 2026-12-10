@@ -9,9 +9,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>DiscordTextStudio</AssemblyName>
     <RootNamespace>DiscordTextStudio</RootNamespace>
-    <Version>1.0.5</Version>
-    <AssemblyVersion>1.0.5.0</AssemblyVersion>
-    <FileVersion>1.0.5.0</FileVersion>
+    <Version>1.0.6</Version>
+    <AssemblyVersion>1.0.6.0</AssemblyVersion>
+    <FileVersion>1.0.6.0</FileVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="assets\vampire_mascot.png" />
+  </ItemGroup>
 
 </Project>

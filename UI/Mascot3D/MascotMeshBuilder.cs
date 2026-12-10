@@ -192,6 +192,46 @@ public static class MascotMeshBuilder
         return grp;
     }
 
+    public static (Model3DGroup Group, AxisAngleRotation3D LeftWing, AxisAngleRotation3D RightWing) BuildShadowBat(double scale = 0.28)
+    {
+        var grp = new Model3DGroup();
+        var batMat = MakeMat("#14131B", specular: 0.35, emissive: "#2D0614");
+        var eyeMat = MakeMat("#FB7185", specular: 0.9, emissive: "#E11D48");
+
+        // Tiny body
+        grp.Children.Add(MakeModel(CreateSphere(0.18 * scale, 10), batMat));
+        grp.Children.Add(MakeModel(CreateSphere(0.045 * scale, 8), eyeMat, translate: new Vector3D(-0.06 * scale, 0.04 * scale, 0.16 * scale)));
+        grp.Children.Add(MakeModel(CreateSphere(0.045 * scale, 8), eyeMat, translate: new Vector3D(0.06 * scale, 0.04 * scale, 0.16 * scale)));
+
+        var leftRot = new AxisAngleRotation3D(new Vector3D(0, 1, 0), 20);
+        var rightRot = new AxisAngleRotation3D(new Vector3D(0, 1, 0), -20);
+
+        var lw = MakeModel(CreateBatWingMesh(isRight: false), batMat);
+        lw.Transform = new Transform3DGroup
+        {
+            Children =
+            {
+                new ScaleTransform3D(scale, scale, scale),
+                new RotateTransform3D(leftRot),
+                new TranslateTransform3D(-0.10 * scale, 0, 0)
+            }
+        };
+        var rw = MakeModel(CreateBatWingMesh(isRight: true), batMat);
+        rw.Transform = new Transform3DGroup
+        {
+            Children =
+            {
+                new ScaleTransform3D(scale, scale, scale),
+                new RotateTransform3D(rightRot),
+                new TranslateTransform3D(0.10 * scale, 0, 0)
+            }
+        };
+
+        grp.Children.Add(lw);
+        grp.Children.Add(rw);
+        return (grp, leftRot, rightRot);
+    }
+
     private static MaterialGroup MakeMat(string hex, double specular = 0.25, string? emissive = null)
     {
         var color = (WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(hex);

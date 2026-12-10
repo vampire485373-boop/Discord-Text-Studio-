@@ -15,6 +15,7 @@ public partial class App : System.Windows.Application
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showWindowEvent;
     private WinForms.NotifyIcon? _trayIcon;
+    private WinForms.ToolStripMenuItem? _mascotMenuItem;
     private StudioWindow? _studioWindow;
     private FloatingToolbarWindow? _floatingToolbar;
     private MascotCompanionWindow? _mascotWindow;
@@ -57,7 +58,12 @@ public partial class App : System.Windows.Application
 
         SettingsService.Load();
 
-        _mascotWindow = new MascotCompanionWindow();
+        _mascotWindow = new MascotCompanionWindow(
+            () => OpenStudio(),
+            visible =>
+            {
+                if (_mascotMenuItem != null) _mascotMenuItem.Checked = visible;
+            });
         _studioWindow = new StudioWindow(
             ExitApp,
             visible => SetMascotVisible(visible),
@@ -129,18 +135,18 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(startupItem);
 
-        var mascotItem = new WinForms.ToolStripMenuItem("3D-маскот у трея")
+        _mascotMenuItem = new WinForms.ToolStripMenuItem("3D-маскот у трея")
         {
             Checked = SettingsService.Current.EnableMascotCompanion,
             CheckOnClick = true
         };
-        mascotItem.CheckedChanged += (_, _) =>
+        _mascotMenuItem.CheckedChanged += (_, _) =>
         {
-            SettingsService.Current.EnableMascotCompanion = mascotItem.Checked;
+            SettingsService.Current.EnableMascotCompanion = _mascotMenuItem.Checked;
             SettingsService.Save();
-            SetMascotVisible(mascotItem.Checked);
+            SetMascotVisible(_mascotMenuItem.Checked);
         };
-        menu.Items.Add(mascotItem);
+        menu.Items.Add(_mascotMenuItem);
 
         menu.Items.Add($"Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
         menu.Items.Add(new WinForms.ToolStripSeparator());
