@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Discord Text Studio</string>
+    <string name="accessibility_label">Discord Text Studio — Оформление</string>
+    <string name="accessibility_description">Позволяет определять открытое приложение Discord и форматировать выделенный или введённый текст прямо в поле сообщения.</string>
+</resources>

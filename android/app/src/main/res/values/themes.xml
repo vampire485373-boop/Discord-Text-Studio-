@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.DiscordTextStudio" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#5865F2</item>
+        <item name="colorSecondary">#2AA198</item>
+        <item name="android:statusBarColor">#18191D</item>
+        <item name="android:navigationBarColor">#18191D</item>
+        <item name="android:windowBackground">#18191D</item>
+    </style>
+</resources>

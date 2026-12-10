@@ -8,6 +8,14 @@ publish/
 .vs/
 .vscode/
 
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
 # OS / Temp
 Thumbs.db
 Desktop.ini
