@@ -34,8 +34,6 @@ class DiscordAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
-
-        // Ignore our own overlay window events so we don't flip isInDiscord to false
         if (pkg == packageName) return
 
         val nowDiscord = pkg in DISCORD_PACKAGES
@@ -45,9 +43,7 @@ class DiscordAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() {
-        // No-op
-    }
+    override fun onInterrupt() {}
 
     override fun onDestroy() {
         instance = null
@@ -55,7 +51,7 @@ class DiscordAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    fun formatActiveInput(transform: (String) -> String): Boolean {
+    fun formatActiveInput(insertAtCaretOnly: Boolean = false, transform: (String) -> String): Boolean {
         val root = rootInActiveWindow ?: return false
         val target = findEditableNode(root) ?: return false
 
@@ -64,6 +60,8 @@ class DiscordAccessibilityService : AccessibilityService() {
         val selEnd = target.textSelectionEnd
 
         val hasSelection = selStart >= 0 && selEnd > selStart && selEnd <= currentText.length
+        val hasCaret = selStart >= 0 && selStart <= currentText.length
+
         val newFullText: String
         val newSelStart: Int
         val newSelEnd: Int
@@ -74,6 +72,11 @@ class DiscordAccessibilityService : AccessibilityService() {
             newFullText = currentText.substring(0, selStart) + replaced + currentText.substring(selEnd)
             newSelStart = selStart
             newSelEnd = selStart + replaced.length
+        } else if (insertAtCaretOnly && hasCaret) {
+            val inserted = transform("")
+            newFullText = currentText.substring(0, selStart) + inserted + currentText.substring(selStart)
+            newSelStart = selStart + inserted.length
+            newSelEnd = newSelStart
         } else {
             val replaced = transform(currentText)
             newFullText = replaced
@@ -94,7 +97,6 @@ class DiscordAccessibilityService : AccessibilityService() {
             return true
         }
 
-        // Fallback via clipboard + paste
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("DiscordTextStudio", newFullText))
         return target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
@@ -102,18 +104,18 @@ class DiscordAccessibilityService : AccessibilityService() {
 
     private fun findEditableNode(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (focused != null && focused.isEditable) return focused
+        if (focused != null && focused.isEditable && focused.isVisibleToUser) return focused
         return findFirstEditable(root)
     }
 
     private fun findFirstEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (node.isEditable && node.isFocused) return node
+        if (node.isEditable && node.isFocused && node.isVisibleToUser) return node
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             val found = findFirstEditable(child)
             if (found != null) return found
         }
-        if (node.isEditable) return node
+        if (node.isEditable && node.isVisibleToUser) return node
         return null
     }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#18191D" />
+  <meta name="theme-color" content="#141519" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Discord Text Studio — Mobile & Web</title>
@@ -11,10 +11,10 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <style>
     :root {
-      --bg-base: #18191D;
-      --bg-panel: #232428;
+      --bg-base: #141519;
+      --bg-panel: #202227;
       --bg-chat: #313338;
-      --bg-input: #1A1B1E;
+      --bg-input: #16171B;
       --bg-btn: #2B2D31;
       --bg-btn-hover: #383A40;
       --border-soft: rgba(255, 255, 255, 0.1);
@@ -38,8 +38,8 @@
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, rgba(88, 101, 242, 0.14), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(42, 161, 152, 0.1), transparent 45%),
+      background: radial-gradient(circle at top right, rgba(88, 101, 242, 0.16), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(42, 161, 152, 0.12), transparent 45%),
                   var(--bg-base);
       color: var(--text-main);
       min-height: 100dvh;
@@ -47,80 +47,47 @@
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 12px 14px;
     }
 
-    /* Header */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(35, 36, 40, 0.85);
+      background: rgba(32, 34, 39, 0.88);
       backdrop-filter: blur(14px);
-      border: 1px solid var(--border-soft);
+      border: 1px solid rgba(88, 101, 242, 0.25);
       border-radius: 14px;
       padding: 10px 14px;
       margin-bottom: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand-icon {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-      border-radius: 10px;
+      width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px;
       background: linear-gradient(135deg, var(--blurple), var(--teal));
-      display: grid;
-      place-items: center;
-      font-size: 18px;
-      color: #fff;
-      font-weight: 700;
+      display: grid; place-items: center; font-size: 18px; color: #fff; font-weight: 700;
     }
-
     .brand-title { font-size: 16px; font-weight: 700; color: #fff; margin: 0; }
     .brand-sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
 
     .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(88, 101, 242, 0.18);
-      border: 1px solid rgba(88, 101, 242, 0.45);
-      color: #C9CDFB;
-      white-space: nowrap;
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: rgba(88, 101, 242, 0.18); border: 1px solid rgba(88, 101, 242, 0.45);
+      color: #C9CDFB; white-space: nowrap;
     }
 
-    /* Layout */
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-
-    .grid > * {
-      min-width: 0;
-      max-width: 100%;
-    }
-
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .grid > * { min-width: 0; max-width: 100%; }
     @media (min-width: 860px) {
-      .grid {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-        align-items: start;
-      }
+      .grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
     }
 
     .card {
-      background: rgba(35, 36, 40, 0.86);
+      background: rgba(32, 34, 39, 0.88);
       backdrop-filter: blur(12px);
       border: 1px solid var(--border-soft);
       border-radius: 14px;
@@ -129,249 +96,138 @@
       max-width: 100%;
     }
 
-    /* Tabs */
     .tabs {
-      display: flex;
-      gap: 6px;
-      background: var(--bg-input);
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      display: flex; gap: 6px; background: var(--bg-input); padding: 4px;
+      border-radius: 10px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
-      border: 0;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      white-space: nowrap;
+      border: 0; background: transparent; color: var(--text-muted); font-size: 12.5px; font-weight: 600;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
       transition: background 0.15s, color 0.15s;
     }
-    .tab-btn.active {
-      background: var(--blurple);
-      color: #fff;
-    }
+    .tab-btn.active { background: var(--blurple); color: #fff; }
 
-    /* Tool pills */
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     @media (max-width: 640px) {
-      .pill-row.scrollable-mobile {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding-bottom: 4px;
-        scrollbar-width: none;
-      }
+      .pill-row.scrollable-mobile { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
       .pill-row.scrollable-mobile::-webkit-scrollbar { display: none; }
     }
 
     .btn {
-      background: var(--bg-btn);
-      color: var(--text-main);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 8px 11px;
-      min-height: 36px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.12s, border-color 0.12s, transform 0.08s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
+      background: var(--bg-btn); color: var(--text-main); border: 1px solid var(--border-soft);
+      border-radius: 8px; padding: 8px 11px; min-height: 36px; font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     }
     .btn:hover { background: var(--bg-btn-hover); border-color: rgba(88, 101, 242, 0.5); }
     .btn:active { transform: scale(0.96); }
     .btn.warn { color: #F2994A; }
+    .btn.sm { min-height: 28px; padding: 4px 9px; font-size: 11.5px; }
     .btn.primary {
       background: linear-gradient(135deg, var(--blurple), var(--blurple-hover));
-      border-color: transparent;
-      color: #fff;
-      font-weight: 600;
+      border-color: transparent; color: #fff; font-weight: 600;
     }
 
-    /* ANSI Swatches */
-    .swatch-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 7px;
-      margin-bottom: 8px;
-    }
+    .swatch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
     .swatch-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-right: 2px; }
     .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.35);
-      cursor: pointer;
-      transition: transform 0.1s;
+      width: 26px; height: 26px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35); cursor: pointer; transition: transform 0.1s;
     }
     .swatch:active { transform: scale(0.9); }
 
     .toggle-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--text-main);
-      background: var(--bg-input);
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-soft);
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-main);
+      background: var(--bg-input); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-soft); cursor: pointer;
     }
 
-    /* Editor */
     .editor-wrap { position: relative; margin-top: 6px; }
     textarea {
-      width: 100%;
-      min-height: 220px;
-      background: var(--bg-input);
-      color: #F2F3F5;
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 12px;
+      width: 100%; min-height: 210px; background: var(--bg-input); color: #F2F3F5;
+      border: 1px solid var(--border-soft); border-radius: 10px; padding: 12px;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 14px;
-      line-height: 1.45;
-      resize: vertical;
-      outline: none;
+      font-size: 14px; line-height: 1.45; resize: vertical; outline: none;
     }
     textarea:focus { border-color: var(--blurple); }
 
-    .input-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
+    .input-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    input[type="text"], input[type="url"], select {
+      background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-soft);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; min-height: 36px;
     }
-    input[type="text"], select {
-      background: var(--bg-input);
-      color: var(--text-main);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-      outline: none;
-      min-height: 36px;
-    }
-    input[type="text"] { flex: 1 1 150px; }
+    input[type="text"], input[type="url"] { flex: 1 1 150px; min-width: 0; }
 
     /* Live Preview */
     .preview-card {
-      background: var(--bg-chat);
-      border: 1px solid var(--border-soft);
-      border-radius: 14px;
-      padding: 14px;
+      background: var(--bg-chat); border: 1px solid var(--border-soft); border-radius: 14px; padding: 14px;
+      min-width: 0; max-width: 100%;
+    }
+    .preview-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
     }
     .preview-head {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      text-transform: uppercase;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-muted); text-transform: uppercase;
     }
-    .msg-row {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
+    .profile-box {
+      background: #232428; border: 1px solid var(--border-soft); border-radius: 10px;
+      padding: 10px; margin-bottom: 12px;
     }
+    .msg-row { display: flex; gap: 12px; align-items: flex-start; }
     .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
+      width: 38px; height: 38px; border-radius: 50%;
       background: linear-gradient(135deg, var(--blurple), var(--teal));
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 13px;
-      color: #fff;
-      flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff;
+      flex-shrink: 0; overflow: hidden;
     }
-    .msg-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .msg-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
     .msg-user { font-weight: 600; color: #fff; font-size: 14.5px; }
+    .app-badge {
+      background: var(--blurple); color: #fff; font-size: 9.5px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px; letter-spacing: 0.03em;
+    }
     .msg-time { font-size: 11.5px; color: var(--text-muted); }
     .msg-body { font-size: 14.5px; line-height: 1.45; word-break: break-word; }
+
+    .embed-preview {
+      margin-top: 8px; background: #2B2D31; border-left: 4px solid #5865F2;
+      border-radius: 4px; padding: 10px 12px;
+    }
+    .embed-title { font-weight: 700; font-size: 14px; color: #fff; margin-bottom: 4px; }
+    .embed-desc { font-size: 13px; color: var(--text-main); white-space: pre-wrap; }
+    .embed-footer { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
 
     /* Discord Markdown Preview Elements */
     .ds-h1 { font-size: 22px; font-weight: 700; color: #fff; margin: 4px 0; }
     .ds-h2 { font-size: 18px; font-weight: 700; color: #fff; margin: 4px 0; }
     .ds-h3 { font-size: 15.5px; font-weight: 700; color: #fff; margin: 3px 0; }
     .ds-subtext { font-size: 12px; color: var(--text-muted); }
-    .ds-quote {
-      border-left: 3px solid #4E5058;
-      padding-left: 10px;
-      margin: 2px 0;
-    }
+    .ds-quote { border-left: 3px solid #4E5058; padding-left: 10px; margin: 2px 0; }
     .ds-code-inline {
-      background: #1E1F22;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 13px;
+      background: #1E1F22; padding: 1px 5px; border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 13px;
     }
     .ds-code-block {
-      background: #1E1F22;
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin: 4px 0;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 13px;
-      white-space: pre-wrap;
+      background: #1E1F22; border: 1px solid rgba(255,255,255,0.06); border-radius: 6px;
+      padding: 8px 10px; margin: 4px 0; font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px; white-space: pre-wrap;
     }
-    .ds-spoiler {
-      background: #1E1F22;
-      color: #949BA4;
-      padding: 1px 5px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
+    .ds-spoiler { background: #1E1F22; color: #949BA4; padding: 1px 5px; border-radius: 4px; cursor: pointer; }
     .ds-spoiler.revealed { background: rgba(255,255,255,0.1); color: var(--text-main); }
-    .ds-ts {
-      background: #3E424E;
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-size: 13px;
-    }
+    .ds-ts { background: #3E424E; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
     .ds-link { color: #00A8FC; text-decoration: underline; }
 
-    /* Sticky Bottom Action Bar */
     .bottom-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(24, 25, 29, 0.92);
-      backdrop-filter: blur(14px);
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(20, 21, 25, 0.94); backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-soft);
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-      z-index: 50;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); z-index: 50;
     }
     .bottom-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-width: 0;
+      max-width: 1140px; margin: 0 auto; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; min-width: 0;
     }
     .char-counter { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
     .char-counter.warn { color: var(--warn); }
@@ -395,10 +251,10 @@
         <div class="brand-icon">✦</div>
         <div>
           <h1 class="brand-title">Discord Text Studio</h1>
-          <p class="brand-sub">Оформление текста для мобильного и ПК Discord</p>
+          <p class="brand-sub">Оформление текста, профили и Embed для Discord</p>
         </div>
       </div>
-      <span class="badge">PWA / Mobile</span>
+      <span class="badge">PWA v1.0.2</span>
     </header>
 
     <div class="grid">
@@ -409,6 +265,7 @@
           <button class="tab-btn" data-tab="ansi" role="tab" aria-selected="false">🎨 ANSI &amp; Время</button>
           <button class="tab-btn" data-tab="fonts" role="tab" aria-selected="false">Aa Шрифты</button>
           <button class="tab-btn" data-tab="templates" role="tab" aria-selected="false">📑 Шаблоны</button>
+          <button class="tab-btn" data-tab="embed" role="tab" aria-selected="false">📡 Embed</button>
         </div>
 
         <!-- Tab: Format -->
@@ -496,6 +353,9 @@
             <button class="btn" data-preset="changelog">🛠 Патч-ноут</button>
             <button class="btn" data-preset="recruit">👥 Набор</button>
             <button class="btn" data-preset="event">🎉 Ивент</button>
+            <button class="btn" id="btnExportTpl">📤 Экспорт</button>
+            <button class="btn" id="btnImportTpl">📥 Импорт</button>
+            <input type="file" id="importTplFile" accept=".json,application/json" class="hidden" />
           </div>
           <p class="hint">Создай свой шаблон (используй <code>{text}</code>, чтобы оборачивать длинный текст в макет, и <code>{date}</code> для даты):</p>
           <div class="input-row">
@@ -506,6 +366,28 @@
           <div id="customTemplatesList" class="pill-row"></div>
         </div>
 
+        <!-- Tab: Webhook / Embed -->
+        <div id="tab-embed" class="tab-panel hidden">
+          <div class="input-row">
+            <input type="url" id="webhookUrl" placeholder="Discord Webhook URL (https://discord.com/api/webhooks/...)" />
+            <button class="btn primary" id="btnSendWebhook">🚀 Отправить</button>
+          </div>
+          <div class="input-row">
+            <input type="text" id="embedTitle" placeholder="Заголовок Embed" value="Важное объявление" />
+            <input type="text" id="embedFooter" placeholder="Футер" value="Discord Text Studio" />
+          </div>
+          <div class="swatch-row">
+            <span class="swatch-label">Полоса:</span>
+            <button class="swatch" style="background:#5865F2" data-embed-color="#5865F2"></button>
+            <button class="swatch" style="background:#57F287" data-embed-color="#57F287"></button>
+            <button class="swatch" style="background:#FEE75C" data-embed-color="#FEE75C"></button>
+            <button class="swatch" style="background:#EB459E" data-embed-color="#EB459E"></button>
+            <button class="swatch" style="background:#ED4245" data-embed-color="#ED4245"></button>
+            <button class="swatch" style="background:#2AA198" data-embed-color="#2AA198"></button>
+            <label class="toggle-pill"><input type="checkbox" id="embedPreviewChk" /> Предпросмотр Embed</label>
+          </div>
+        </div>
+
         <div class="editor-wrap">
           <textarea id="editor" placeholder="Введи или вставь текст здесь, выдели фрагмент и нажми кнопку оформления выше..."></textarea>
         </div>
@@ -513,15 +395,47 @@
 
       <!-- Preview Column -->
       <section class="preview-card">
-        <div class="preview-head">Предпросмотр сообщения в Discord</div>
+        <div class="preview-top">
+          <div class="preview-head">Предпросмотр в Discord</div>
+          <button class="btn sm" id="btnToggleProfile">👤 Профиль</button>
+        </div>
+
+        <!-- Profile Editor -->
+        <div id="profilePanel" class="profile-box hidden">
+          <div class="input-row">
+            <input type="text" id="profileNameInput" placeholder="Никнейм" value="Ты" />
+            <button class="btn sm" id="btnPickAvatar">🖼 Ава</button>
+            <button class="btn sm" id="btnResetAvatar">Сброс</button>
+            <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+          </div>
+          <div class="swatch-row" style="margin-bottom:0;">
+            <span class="swatch-label">Роль:</span>
+            <button class="swatch" style="background:#FFFFFF" data-role-color="#FFFFFF"></button>
+            <button class="swatch" style="background:#5865F2" data-role-color="#5865F2"></button>
+            <button class="swatch" style="background:#57F287" data-role-color="#57F287"></button>
+            <button class="swatch" style="background:#FEE75C" data-role-color="#FEE75C"></button>
+            <button class="swatch" style="background:#EB459E" data-role-color="#EB459E"></button>
+            <button class="swatch" style="background:#ED4245" data-role-color="#ED4245"></button>
+            <button class="swatch" style="background:#00A8FC" data-role-color="#00A8FC"></button>
+            <label class="toggle-pill"><input type="checkbox" id="profileAppBadge" /> APP</label>
+          </div>
+        </div>
+
         <div class="msg-row">
-          <div class="avatar">DS</div>
+          <div class="avatar" id="previewAvatar">DS</div>
           <div style="flex:1; min-width:0;">
             <div class="msg-meta">
-              <span class="msg-user">Ты</span>
+              <span class="msg-user" id="previewUserName">Ты</span>
+              <span class="app-badge hidden" id="previewAppBadge">APP</span>
               <span class="msg-time">Сегодня</span>
             </div>
             <div id="preview" class="msg-body"></div>
+
+            <div id="embedPreviewCard" class="embed-preview hidden">
+              <div class="embed-title" id="embedPreviewTitle">Важное объявление</div>
+              <div class="embed-desc" id="embedPreviewDesc"></div>
+              <div class="embed-footer" id="embedPreviewFooter">Discord Text Studio</div>
+            </div>
           </div>
         </div>
       </section>
@@ -531,10 +445,10 @@
   <div class="bottom-bar">
     <div class="bottom-inner">
       <span id="charCount" class="char-counter">0 / 2000</span>
-      <div style="display:flex; gap:6px;">
-        <button class="btn" id="btnClear">Очистить</button>
+      <div style="display:flex; gap:5px; flex-shrink:0;">
+        <button class="btn" id="btnClear" title="Очистить">🗑<span class="hide-xs"> Очистить</span></button>
         <button class="btn" id="btnShare" title="Поделиться">↗</button>
-        <button class="btn" id="btnOpenDiscord" title="Скопировать и открыть Discord">🚀 В ДС</button>
+        <button class="btn" id="btnOpenDiscord" title="Скопировать и открыть Discord">🚀<span class="hide-xs"> В</span> ДС</button>
         <button class="btn primary" id="btnCopy">📋 Копировать<span class="hide-xs"> для Discord</span></button>
       </div>
     </div>
@@ -545,7 +459,108 @@
     const preview = document.getElementById('preview');
     const charCount = document.getElementById('charCount');
     const customListEl = document.getElementById('customTemplatesList');
-    const STORAGE_KEY = 'ds_studio_custom_templates_v1';
+
+    const TPL_KEY = 'ds_studio_custom_templates_v1';
+    const DRAFT_KEY = 'ds_studio_draft_v1';
+    const PROFILE_KEY = 'ds_studio_profile_v1';
+
+    // Load draft
+    try {
+      const savedDraft = localStorage.getItem(DRAFT_KEY);
+      if (savedDraft) editor.value = savedDraft;
+    } catch {}
+
+    // Profile state
+    function loadProfile() {
+      try {
+        return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
+      } catch { return {}; }
+    }
+    function saveProfile(p) {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    }
+
+    let profile = Object.assign({ name: 'Ты', color: '#FFFFFF', avatar: '', appBadge: false }, loadProfile());
+    const profilePanel = document.getElementById('profilePanel');
+    const profileNameInput = document.getElementById('profileNameInput');
+    const profileAppBadge = document.getElementById('profileAppBadge');
+    const previewAvatar = document.getElementById('previewAvatar');
+    const previewUserName = document.getElementById('previewUserName');
+    const previewAppBadge = document.getElementById('previewAppBadge');
+
+    function applyProfileUI() {
+      profileNameInput.value = profile.name || 'Ты';
+      profileAppBadge.checked = !!profile.appBadge;
+      previewUserName.textContent = profile.name || 'Ты';
+      previewUserName.style.color = profile.color || '#FFFFFF';
+      previewAppBadge.classList.toggle('hidden', !profile.appBadge);
+
+      if (profile.avatar) {
+        previewAvatar.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = profile.avatar;
+        img.alt = profile.name || 'Avatar';
+        previewAvatar.appendChild(img);
+      } else {
+        previewAvatar.textContent = (profile.name || 'DS').slice(0, 2).toUpperCase();
+      }
+    }
+
+    document.getElementById('btnToggleProfile').addEventListener('click', () => {
+      profilePanel.classList.toggle('hidden');
+    });
+
+    profileNameInput.addEventListener('input', () => {
+      profile.name = profileNameInput.value.trim() || 'Ты';
+      saveProfile(profile);
+      applyProfileUI();
+    });
+
+    profileAppBadge.addEventListener('change', () => {
+      profile.appBadge = profileAppBadge.checked;
+      saveProfile(profile);
+      applyProfileUI();
+    });
+
+    document.querySelectorAll('[data-role-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        profile.color = btn.dataset.roleColor;
+        saveProfile(profile);
+        applyProfileUI();
+      });
+    });
+
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    document.getElementById('btnPickAvatar').addEventListener('click', () => avatarFileInput.click());
+    document.getElementById('btnResetAvatar').addEventListener('click', () => {
+      profile.avatar = '';
+      saveProfile(profile);
+      applyProfileUI();
+    });
+
+    avatarFileInput.addEventListener('change', () => {
+      const file = avatarFileInput.files && avatarFileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 96;
+          canvas.height = 96;
+          const ctx = canvas.getContext('2d');
+          const size = Math.min(img.width, img.height);
+          const sx = (img.width - size) / 2;
+          const sy = (img.height - size) / 2;
+          ctx.drawImage(img, sx, sy, size, size, 0, 0, 96, 96);
+          profile.avatar = canvas.toDataURL('image/jpeg', 0.85);
+          saveProfile(profile);
+          applyProfileUI();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
 
     // Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -600,7 +615,7 @@
       return lines.map(l => !l.trim() ? l : (all ? l.slice(prefix.length) : prefix + l)).join('\n');
     }
 
-    function applyFormat(input, fmt) {
+    function applyFormat(input, fmt, urlHint) {
       switch (fmt) {
         case 'Bold': return toggleWrap(input, '**', '**');
         case 'Italic': return toggleWrap(input, '*', '*');
@@ -630,7 +645,10 @@
           let n = 1;
           return lines.map(l => !l.trim() ? l : (allNum ? l.replace(/^\d+\.\s+/, '') : `${n++}. ${l}`)).join('\n');
         }
-        case 'MaskedLink': return `[${(input || 'текст').trim()}](https://)`;
+        case 'MaskedLink': {
+          const href = urlHint && /^https?:\/\//i.test(urlHint.trim()) ? urlHint.trim() : 'https://';
+          return `[${(input || 'текст').trim()}](${href})`;
+        }
         case 'FrameBox': return `╭────── ✦ ──────╮\n**${(input || 'Заголовок').trim()}**\n╰────── ✦ ──────╯`;
         case 'ClearFormatting': {
           return input
@@ -644,7 +662,13 @@
     }
 
     document.querySelectorAll('[data-fmt]').forEach(btn => {
-      btn.addEventListener('click', () => replaceSelection(sel => applyFormat(sel, btn.dataset.fmt)));
+      btn.addEventListener('click', async () => {
+        let hint = null;
+        if (btn.dataset.fmt === 'MaskedLink' && navigator.clipboard && navigator.clipboard.readText) {
+          try { hint = await navigator.clipboard.readText(); } catch {}
+        }
+        replaceSelection(sel => applyFormat(sel, btn.dataset.fmt, hint));
+      });
     });
 
     function isInsideAnsiBlock() {
@@ -658,12 +682,16 @@
       const bold = document.getElementById('ansiBold').checked;
       const inside = isInsideAnsiBlock();
       replaceSelection(sel => {
-        const text = sel || 'цветной текст';
+        let clean = (sel || 'цветной текст').trim();
+        if (!inside && /^```ansi/i.test(clean) && clean.endsWith('```')) {
+          clean = clean.slice(7, -3).trim();
+        }
+        clean = clean.replace(/\u001b\[[0-9;]*m/g, '');
         const codes = [];
         if (bold) codes.push('1');
         if (bg) codes.push(bg);
         codes.push(fg);
-        const colored = `\u001b[${codes.join(';')}m${text}\u001b[0m`;
+        const colored = `\u001b[${codes.join(';')}m${clean}\u001b[0m`;
         return inside ? colored : `\`\`\`ansi\n${colored}\n\`\`\``;
       });
     }
@@ -741,12 +769,12 @@
       });
     });
 
-    // Custom templates
+    // Custom templates + Export/Import
     function loadTemplates() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+      try { return JSON.parse(localStorage.getItem(TPL_KEY) || '[]'); } catch { return []; }
     }
     function saveTemplates(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(TPL_KEY, JSON.stringify(list));
     }
 
     function renderCustomTemplates() {
@@ -802,7 +830,100 @@
       renderCustomTemplates();
     });
 
-    // Safe HTML preview renderer
+    document.getElementById('btnExportTpl').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(loadTemplates(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'discord-templates.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    const importInput = document.getElementById('importTplFile');
+    document.getElementById('btnImportTpl').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const arr = JSON.parse(r.result);
+          if (Array.isArray(arr)) {
+            const list = loadTemplates();
+            for (const item of arr) {
+              const name = item.Name || item.name;
+              const content = item.Content || item.content;
+              if (!name || !content) continue;
+              const idx = list.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+              if (idx >= 0) list[idx].content = content;
+              else list.push({ name, content });
+            }
+            saveTemplates(list);
+            renderCustomTemplates();
+          }
+        } catch {}
+      };
+      r.readAsText(file);
+    });
+
+    // Embed / Webhook
+    let embedColor = '#5865F2';
+    const embedPreviewChk = document.getElementById('embedPreviewChk');
+    const embedPreviewCard = document.getElementById('embedPreviewCard');
+    const embedTitleInput = document.getElementById('embedTitle');
+    const embedFooterInput = document.getElementById('embedFooter');
+
+    function updateEmbedPreview() {
+      const on = embedPreviewChk.checked;
+      embedPreviewCard.classList.toggle('hidden', !on);
+      if (!on) return;
+      embedPreviewCard.style.borderLeftColor = embedColor;
+      document.getElementById('embedPreviewTitle').textContent = embedTitleInput.value || 'Без заголовка';
+      document.getElementById('embedPreviewDesc').innerHTML = (editor.value || '').split('\n').map(l => renderInline(l)).join('<br/>');
+      document.getElementById('embedPreviewFooter').textContent = embedFooterInput.value;
+    }
+
+    document.querySelectorAll('[data-embed-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        embedColor = btn.dataset.embedColor;
+        embedPreviewChk.checked = true;
+        updateEmbedPreview();
+      });
+    });
+    embedPreviewChk.addEventListener('change', updateEmbedPreview);
+    embedTitleInput.addEventListener('input', updateEmbedPreview);
+    embedFooterInput.addEventListener('input', updateEmbedPreview);
+
+    document.getElementById('btnSendWebhook').addEventListener('click', async () => {
+      const url = document.getElementById('webhookUrl').value.trim();
+      if (!url.startsWith('https://')) {
+        alert('Вставь корректный Discord Webhook URL');
+        return;
+      }
+      const btn = document.getElementById('btnSendWebhook');
+      btn.textContent = '⏳...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: profile.name || 'Discord Text Studio',
+            embeds: [{
+              title: embedTitleInput.value || '',
+              description: editor.value || '',
+              color: parseInt(embedColor.slice(1), 16),
+              footer: embedFooterInput.value ? { text: embedFooterInput.value } : undefined
+            }]
+          })
+        });
+        btn.textContent = res.ok ? '✅ Отправлено!' : `⚠ HTTP ${res.status}`;
+      } catch {
+        btn.textContent = '⚠ Ошибка сети';
+      }
+      setTimeout(() => btn.textContent = '🚀 Отправить', 1800);
+    });
+
+    // Safe HTML preview renderer (supports nested inline tags!)
     function esc(s) {
       return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
@@ -838,34 +959,47 @@
       return html;
     }
 
-    function renderInline(line) {
-      let s = esc(line);
-      s = s.replace(/`([^`]+)`/g, '<span class="ds-code-inline">$1</span>');
-      s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<b><i>$1</i></b>');
-      s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-      s = s.replace(/__([^_]+)__/g, '<u>$1</u>');
-      s = s.replace(/\*([^*]+)\*/g, '<i>$1</i>');
-      s = s.replace(/~~([^~]+)~~/g, '<s>$1</s>');
-      s = s.replace(/\|\|([^|]+)\|\|/g, '<span class="ds-spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
-      s = s.replace(/&lt;t:(\d+)(?::([tTdDfFR]))?&gt;/g, (_, unix, st) => {
-        const d = new Date(Number(unix) * 1000);
-        const txt = st === 't' ? d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
-          : st === 'D' ? d.toLocaleDateString()
-          : d.toLocaleString();
-        return `<span class="ds-ts">${esc(txt)}</span>`;
-      });
-      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<span class="ds-link">$1</span>');
-      return s;
+    function renderInline(rawLine, depth = 0) {
+      if (depth > 4) return esc(rawLine);
+      const tokenRe = /`([^`]+)`|\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*(?!\*)|__(.+?)__(?!_)|\*(.+?)\*(?!\*)|~~(.+?)~~|\|\|(.+?)\|\||<t:(\d+)(?::([tTdDfFR]))?>|\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = tokenRe.exec(rawLine)) !== null) {
+        if (m.index > last) out += esc(rawLine.slice(last, m.index));
+        if (m[1] !== undefined) out += `<span class="ds-code-inline">${esc(m[1])}</span>`;
+        else if (m[2] !== undefined) out += `<b><i>${renderInline(m[2], depth + 1)}</i></b>`;
+        else if (m[3] !== undefined) out += `<b>${renderInline(m[3], depth + 1)}</b>`;
+        else if (m[4] !== undefined) out += `<u>${renderInline(m[4], depth + 1)}</u>`;
+        else if (m[5] !== undefined) out += `<i>${renderInline(m[5], depth + 1)}</i>`;
+        else if (m[6] !== undefined) out += `<s>${renderInline(m[6], depth + 1)}</s>`;
+        else if (m[7] !== undefined) out += `<span class="ds-spoiler" onclick="this.classList.toggle('revealed')">${renderInline(m[7], depth + 1)}</span>`;
+        else if (m[8] !== undefined) {
+          const d = new Date(Number(m[8]) * 1000);
+          const st = m[9];
+          const txt = st === 't' ? d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+            : st === 'D' ? d.toLocaleDateString()
+            : d.toLocaleString();
+          out += `<span class="ds-ts">${esc(txt)}</span>`;
+        }
+        else if (m[10] !== undefined) out += `<span class="ds-link">${esc(m[10])}</span>`;
+        last = m.index + m[0].length;
+      }
+      if (last < rawLine.length) out += esc(rawLine.slice(last));
+      return out;
     }
 
     function render() {
       const val = editor.value;
+      try { localStorage.setItem(DRAFT_KEY, val); } catch {}
+
       const len = val.length;
-      charCount.textContent = window.innerWidth < 500 ? `${len} / 2000` : `${len} / 2000 (Nitro: 4000)`;
+      charCount.textContent = window.innerWidth < 500 ? `${len}/2000` : `${len} / 2000 (Nitro: 4000)`;
       charCount.className = 'char-counter' + (len > 4000 ? ' danger' : len > 2000 ? ' warn' : '');
 
       if (!val) {
         preview.innerHTML = '<span style="color:var(--text-muted);font-style:italic">Начни вводить текст слева — здесь появится точный предпросмотр сообщения в Discord...</span>';
+        updateEmbedPreview();
         return;
       }
 
@@ -896,11 +1030,12 @@
           }
           continue;
         }
-        if (line.startsWith('&gt;&gt;&gt; ') || line.startsWith('>>> ')) {
-          const rest = [line.slice(4), ...lines.slice(i + 1)].map(renderInline).join('<br/>');
+        if (line.startsWith('>>> ')) {
+          const rest = [line.slice(4), ...lines.slice(i + 1)].map(l => renderInline(l)).join('<br/>');
           out += `<div class="ds-quote">${rest}</div>`;
           break;
         }
+        const numMatch = line.match(/^(\d+)\.\s+(.*)$/);
         if (line.startsWith('> ')) {
           out += `<div class="ds-quote">${renderInline(line.slice(2))}</div>`;
         } else if (line.startsWith('### ')) {
@@ -912,15 +1047,22 @@
         } else if (line.startsWith('-# ')) {
           out += `<div class="ds-subtext">${renderInline(line.slice(3))}</div>`;
         } else if (line.startsWith('- ')) {
-          out += `<div>• ${renderInline(line.slice(2))}</div>`;
+          out += `<div style="padding-left:6px">• ${renderInline(line.slice(2))}</div>`;
+        } else if (numMatch) {
+          out += `<div style="padding-left:6px"><b>${numMatch[1]}.</b> ${renderInline(numMatch[2])}</div>`;
         } else {
           out += `<div>${line ? renderInline(line) : '&nbsp;'}</div>`;
         }
       }
       preview.innerHTML = out;
+      updateEmbedPreview();
     }
 
     editor.addEventListener('input', render);
+    window.addEventListener('resize', () => {
+      const len = editor.value.length;
+      charCount.textContent = window.innerWidth < 500 ? `${len}/2000` : `${len} / 2000 (Nitro: 4000)`;
+    });
 
     document.getElementById('btnClear').addEventListener('click', () => {
       editor.value = '';
@@ -960,6 +1102,7 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    applyProfileUI();
     renderCustomTemplates();
     render();
   </script>

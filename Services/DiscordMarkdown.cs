@@ -65,10 +65,12 @@ public enum AnsiBgColor
 
 public static partial class DiscordMarkdown
 {
-    public static string Apply(string input, FormatAction action)
+    public static string Apply(string input, FormatAction action, string? clipboardHint = null)
     {
         if (string.IsNullOrEmpty(input))
-            return GetEmptyPlaceholder(action);
+            return action == FormatAction.MaskedLink && IsHttpUrl(clipboardHint)
+                ? $"[ссылка]({clipboardHint!.Trim()})"
+                : GetEmptyPlaceholder(action);
 
         return action switch
         {
@@ -88,13 +90,19 @@ public static partial class DiscordMarkdown
             FormatAction.Subtext => ToggleHeading(input, "-# "),
             FormatAction.BulletList => ToggleLinePrefix(input, "- "),
             FormatAction.NumberedList => ToggleNumberedList(input),
-            FormatAction.MaskedLink => $"[{input.Trim()}](https://)",
+            FormatAction.MaskedLink => $"[{input.Trim()}]({(IsHttpUrl(clipboardHint) ? clipboardHint!.Trim() : "https://")})",
             FormatAction.ClearFormatting => StripFormatting(input),
             FormatAction.DiffBlock => WrapDiff(input),
             FormatAction.FrameBox => WrapFrameBox(input),
             _ => input
         };
     }
+
+    private static bool IsHttpUrl(string? text) =>
+        !string.IsNullOrWhiteSpace(text) &&
+        (text.TrimStart().StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+         text.TrimStart().StartsWith("http://", StringComparison.OrdinalIgnoreCase)) &&
+        !text.Contains('\n');
 
     public static string WrapDiff(string input)
     {
@@ -191,13 +199,25 @@ public static partial class DiscordMarkdown
 
     public static string WrapAnsi(string text, AnsiColor fg, AnsiBgColor bg = AnsiBgColor.None, bool bold = false, bool underline = false, bool wrapInCodeBlock = true)
     {
+        var cleanText = text;
+        if (wrapInCodeBlock)
+        {
+            var trimmed = cleanText.Trim();
+            if (trimmed.StartsWith("```ansi", StringComparison.OrdinalIgnoreCase) && trimmed.EndsWith("```", StringComparison.Ordinal))
+            {
+                cleanText = trimmed[7..^3].Trim('\r', '\n');
+            }
+        }
+        // Strip existing ANSI escape sequences so re-coloring replaces instead of nesting
+        cleanText = AnsiCodeRegex().Replace(cleanText, string.Empty);
+
         var codes = new List<string>();
         if (bold) codes.Add("1");
         if (underline) codes.Add("4");
         if (bg != AnsiBgColor.None) codes.Add(((int)bg).ToString());
         codes.Add(((int)fg).ToString());
 
-        var colored = $"\u001b[{string.Join(';', codes)}m{text}\u001b[0m";
+        var colored = $"\u001b[{string.Join(';', codes)}m{cleanText}\u001b[0m";
         if (!wrapInCodeBlock) return colored;
 
         return $"```ansi\n{colored}\n```";

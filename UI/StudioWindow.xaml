@@ -2,12 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Discord Text Studio"
-        Width="1120"
-        Height="740"
-        MinWidth="860"
-        MinHeight="580"
+        Width="1160"
+        Height="760"
+        MinWidth="900"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="#18191D"
+        Background="#141519"
         Foreground="#DBDEE1"
         FontFamily="Segoe UI">
 
@@ -35,7 +35,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="b" Property="Background" Value="#383A40"/>
-                                <Setter TargetName="b" Property="BorderBrush" Value="#4D5865F2"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#665865F2"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="b" Property="Background" Value="#5865F2"/>
@@ -49,7 +49,7 @@
         <Style x:Key="TabToggleBtn" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#949BA4"/>
-            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Padding" Value="11,6"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -102,6 +102,16 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="DarkInput" TargetType="TextBox">
+            <Setter Property="Background" Value="#18191D"/>
+            <Setter Property="Foreground" Value="#F2F3F5"/>
+            <Setter Property="CaretBrush" Value="#5865F2"/>
+            <Setter Property="BorderBrush" Value="#2AFFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontSize" Value="12"/>
         </Style>
 
         <Style x:Key="DarkComboBox" TargetType="ComboBox">
@@ -229,7 +239,14 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Border Grid.Row="0" Background="#232428" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,12">
+        <Border Grid.Row="0" Background="#202227" BorderThickness="1" CornerRadius="13" Padding="14,10" Margin="0,0,0,12">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#445865F2" Offset="0"/>
+                    <GradientStop Color="#22FFFFFF" Offset="0.5"/>
+                    <GradientStop Color="#442AA198" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -237,58 +254,65 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0">
+                    <Border Width="38" Height="38" CornerRadius="11" Margin="0,0,12,0">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                 <GradientStop Color="#5865F2" Offset="0"/>
                                 <GradientStop Color="#2AA198" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
-                        <TextBlock Text="✦" FontSize="19" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock Text="✦" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Discord Text Studio" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,8,0"/>
-                            <Border Background="#1E1F22" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                            <Border Background="#18191D" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="VersionBadgeText" Text="v1.0.0" FontSize="11" Foreground="#949BA4"/>
                             </Border>
-                            <Border x:Name="DiscordStatusBadge" Background="#1E1F22" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                            <Border Background="#18191D" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
                                 <TextBlock x:Name="DiscordStatusText" Text="● Проверка Discord..." FontSize="11" Foreground="#949BA4"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="Выдели любой текст в приложении Discord мышкой — плавающая панель оформит его на месте"
+                        <TextBlock Text="Выдели текст мышкой в Discord — стеклянная панель оформит его прямо на месте"
                                    FontSize="12" Foreground="#949BA4" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <CheckBox x:Name="AutoPopupCheck"
-                              Content="Авто-панель при выделении"
+                              Content="Авто-панель"
                               Foreground="#DBDEE1"
                               VerticalAlignment="Center"
-                              Margin="0,0,14,0"
+                              Margin="0,0,12,0"
                               Checked="OnSettingChanged"
                               Unchecked="OnSettingChanged"/>
                     <CheckBox x:Name="RestoreClipCheck"
                               Content="Сохранять буфер"
                               Foreground="#DBDEE1"
                               VerticalAlignment="Center"
+                              Margin="0,0,12,0"
                               Checked="OnSettingChanged"
                               Unchecked="OnSettingChanged"/>
+                    <CheckBox x:Name="AutoStartCheck"
+                              Content="Автозапуск"
+                              Foreground="#DBDEE1"
+                              VerticalAlignment="Center"
+                              Checked="OnAutoStartChanged"
+                              Unchecked="OnAutoStartChanged"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Main Split: Editor (Left) + Preview & Quick Presets (Right) -->
+        <!-- Main Split: Editor (Left) + Preview (Right) -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.2*"/>
+                <ColumnDefinition Width="1.18*"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
 
             <!-- LEFT: Tabbed Tools + Editor -->
-            <Border Grid.Column="0" Background="#232428" CornerRadius="12" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="12">
+            <Border Grid.Column="0" Background="#202227" CornerRadius="13" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -297,11 +321,12 @@
                     </Grid.RowDefinitions>
 
                     <!-- Mode Tabs -->
-                    <Border Grid.Row="0" Background="#1A1B1E" CornerRadius="9" Padding="4" Margin="0,0,0,10" HorizontalAlignment="Left">
+                    <Border Grid.Row="0" Background="#16171B" CornerRadius="9" Padding="4" Margin="0,0,0,10" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="TabFormat" Style="{StaticResource TabToggleBtn}" Content="✏ Формат и стили" IsChecked="True" Checked="OnTabChanged"/>
-                            <RadioButton x:Name="TabAnsi" Style="{StaticResource TabToggleBtn}" Content="🎨 ANSI / Diff / Время" Checked="OnTabChanged"/>
-                            <RadioButton x:Name="TabTemplates" Style="{StaticResource TabToggleBtn}" Content="📑 Мои шаблоны" Checked="OnTabChanged"/>
+                            <RadioButton x:Name="TabFormat" Style="{StaticResource TabToggleBtn}" Content="✏ Формат" IsChecked="True" Checked="OnTabChanged"/>
+                            <RadioButton x:Name="TabAnsi" Style="{StaticResource TabToggleBtn}" Content="🎨 ANSI / Diff" Checked="OnTabChanged"/>
+                            <RadioButton x:Name="TabTemplates" Style="{StaticResource TabToggleBtn}" Content="📑 Шаблоны" Checked="OnTabChanged"/>
+                            <RadioButton x:Name="TabWebhook" Style="{StaticResource TabToggleBtn}" Content="📡 Webhook / Embed" Checked="OnTabChanged"/>
                         </StackPanel>
                     </Border>
 
@@ -334,7 +359,7 @@
                             <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="Subtext" Content="-# Мелкий"/>
                             <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="BulletList" Content="• Список"/>
                             <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="NumberedList" Content="1. Список"/>
-                            <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="MaskedLink" Content="🔗 Ссылка"/>
+                            <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="MaskedLink" Content="🔗 Ссылка" ToolTip="Подставляет URL из буфера, если он там есть"/>
                             <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="FrameBox" Content="╔ Рамка ╗"/>
                             <Button Style="{StaticResource ToolBtn}" Click="OnFormatClick" Tag="ClearFormatting" Content="Tx Сброс" Foreground="#F2994A"/>
                         </WrapPanel>
@@ -354,7 +379,7 @@
                     </StackPanel>
 
                     <!-- Tab 2: ANSI Colors, Diff & Timestamps -->
-                    <Border x:Name="PanelAnsi" Grid.Row="1" Visibility="Collapsed" Background="#1C1D21" CornerRadius="9" Padding="10,8" Margin="0,0,0,8">
+                    <Border x:Name="PanelAnsi" Grid.Row="1" Visibility="Collapsed" Background="#191A1E" CornerRadius="9" Padding="10,8" Margin="0,0,0,8">
                         <StackPanel>
                             <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
                                 <TextBlock Text="Цвет текста:" Foreground="#949BA4" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -372,11 +397,11 @@
 
                             <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
                                 <TextBlock Text="Фон (плашка):" Foreground="#949BA4" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Button Style="{StaticResource AnsiSwatch}" Background="#002B36" Tag="FireflyDarkBlue" Click="OnAnsiBgClick" ToolTip="Тёмно-синий фон"/>
-                                <Button Style="{StaticResource AnsiSwatch}" Background="#CB4B16" Tag="Orange" Click="OnAnsiBgClick" ToolTip="Оранжевый фон"/>
-                                <Button Style="{StaticResource AnsiSwatch}" Background="#586E75" Tag="MarbleBlue" Click="OnAnsiBgClick" ToolTip="Серо-синий фон"/>
-                                <Button Style="{StaticResource AnsiSwatch}" Background="#6C71C4" Tag="Indigo" Click="OnAnsiBgClick" ToolTip="Фиолетовый фон"/>
-                                <Button Style="{StaticResource AnsiSwatch}" Background="#FDF6E3" Tag="White" Click="OnAnsiBgClick" ToolTip="Светлый фон"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#002B36" Tag="FireflyDarkBlue" Click="OnAnsiBgClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#CB4B16" Tag="Orange" Click="OnAnsiBgClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#586E75" Tag="MarbleBlue" Click="OnAnsiBgClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#6C71C4" Tag="Indigo" Click="OnAnsiBgClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#FDF6E3" Tag="White" Click="OnAnsiBgClick"/>
                                 <Button Style="{StaticResource ToolBtn}" Margin="8,0,0,0" Padding="9,3" Content="± Diff-блок (+/-)" Tag="DiffBlock" Click="OnFormatClick"/>
                             </WrapPanel>
 
@@ -397,41 +422,66 @@
                     </Border>
 
                     <!-- Tab 3: Built-in + Custom User Templates -->
-                    <Border x:Name="PanelTemplates" Grid.Row="1" Visibility="Collapsed" Background="#1C1D21" CornerRadius="9" Padding="10,8" Margin="0,0,0,8">
+                    <Border x:Name="PanelTemplates" Grid.Row="1" Visibility="Collapsed" Background="#191A1E" CornerRadius="9" Padding="10,8" Margin="0,0,0,8">
                         <StackPanel>
-                            <TextBlock Text="Готовые макеты:" Foreground="#949BA4" FontSize="11.5" Margin="0,0,0,5"/>
-                            <WrapPanel Margin="0,0,0,8">
+                            <WrapPanel Margin="0,0,0,6">
                                 <Button Style="{StaticResource ToolBtn}" Content="📢 Объявление" Tag="announcement" Click="OnTemplateClick"/>
                                 <Button Style="{StaticResource ToolBtn}" Content="📜 Правила" Tag="rules" Click="OnTemplateClick"/>
                                 <Button Style="{StaticResource ToolBtn}" Content="🛠 Патч-ноут" Tag="changelog" Click="OnTemplateClick"/>
-                                <Button Style="{StaticResource ToolBtn}" Content="👥 Набор в стафф" Tag="recruit" Click="OnTemplateClick"/>
-                                <Button Style="{StaticResource ToolBtn}" Content="🎉 Ивент / Розыгрыш" Tag="event" Click="OnTemplateClick"/>
+                                <Button Style="{StaticResource ToolBtn}" Content="👥 Набор" Tag="recruit" Click="OnTemplateClick"/>
+                                <Button Style="{StaticResource ToolBtn}" Content="🎉 Ивент" Tag="event" Click="OnTemplateClick"/>
+                                <Button Style="{StaticResource ToolBtn}" Content="📤 Экспорт" Click="OnExportTemplatesClick"/>
+                                <Button Style="{StaticResource ToolBtn}" Content="📥 Импорт" Click="OnImportTemplatesClick"/>
                             </WrapPanel>
 
-                            <TextBlock Text="Создать свой шаблон (используй {text} для вставки большого текста и {date} для времени):"
-                                       Foreground="#949BA4" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="NewTemplateNameBox"
-                                         Background="#18191D"
-                                         Foreground="#F2F3F5"
-                                         BorderBrush="#33FFFFFF"
-                                         BorderThickness="1"
-                                         Padding="8,5"
-                                         FontSize="12"
-                                         VerticalContentAlignment="Center"
-                                         ToolTip="Название твоего шаблона"/>
+                                <TextBox x:Name="NewTemplateNameBox" Style="{StaticResource DarkInput}" VerticalContentAlignment="Center"/>
                                 <Button Grid.Column="1" Style="{StaticResource ToolBtn}" Margin="6,0,0,0" Padding="10,5"
                                         Content="✨ Макет с {text}" Click="OnInsertPlaceholderSkeleton"/>
                                 <Button Grid.Column="2" Style="{StaticResource PrimaryBtn}" Margin="6,0,0,0" Padding="12,5"
-                                        Content="💾 Сохранить шаблон" Click="OnSaveCustomTemplateClick"/>
+                                        Content="💾 Сохранить" Click="OnSaveCustomTemplateClick"/>
                             </Grid>
 
                             <WrapPanel x:Name="CustomTemplatesPanel"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tab 4: Webhook / Embed Sender -->
+                    <Border x:Name="PanelWebhook" Grid.Row="1" Visibility="Collapsed" Background="#191A1E" CornerRadius="9" Padding="10,8" Margin="0,0,0,8">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="WebhookUrlBox" Style="{StaticResource DarkInput}" Text="" ToolTip="Discord Webhook URL (https://discord.com/api/webhooks/...)"/>
+                                <Button Grid.Column="1" Style="{StaticResource PrimaryBtn}" Margin="6,0,0,0" Padding="12,5"
+                                        Content="🚀 Отправить Embed" Click="OnSendWebhookClick"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="EmbedTitleBox" Style="{StaticResource DarkInput}" Text="Заголовок Embed" TextChanged="OnEmbedChanged"/>
+                                <TextBox Grid.Column="2" x:Name="EmbedFooterBox" Style="{StaticResource DarkInput}" Text="Discord Text Studio" TextChanged="OnEmbedChanged"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Цвет полосы Embed:" Foreground="#949BA4" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#5865F2" Tag="#5865F2" Click="OnEmbedColorClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#57F287" Tag="#57F287" Click="OnEmbedColorClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#FEE75C" Tag="#FEE75C" Click="OnEmbedColorClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#EB459E" Tag="#EB459E" Click="OnEmbedColorClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#ED4245" Tag="#ED4245" Click="OnEmbedColorClick"/>
+                                <Button Style="{StaticResource AnsiSwatch}" Background="#2AA198" Tag="#2AA198" Click="OnEmbedColorClick"/>
+                                <CheckBox x:Name="EmbedPreviewToggle" Content="Показать Embed в предпросмотре" Foreground="#DBDEE1" FontSize="11.5" Margin="8,0,0,0" IsChecked="False" Checked="OnEmbedChanged" Unchecked="OnEmbedChanged"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -442,7 +492,7 @@
                                  AcceptsTab="True"
                                  TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"
-                                 Background="#18191D"
+                                 Background="#141519"
                                  Foreground="#F2F3F5"
                                  CaretBrush="#5865F2"
                                  BorderBrush="#1AFFFFFF"
@@ -463,7 +513,7 @@
                 </Grid>
             </Border>
 
-            <!-- RIGHT: Live Discord Preview + Hotkeys -->
+            <!-- RIGHT: Live Discord Preview + Profile Settings -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -472,30 +522,73 @@
                 </Grid.RowDefinitions>
 
                 <!-- Live Discord Message Preview -->
-                <Border Grid.Row="0" Background="#313338" CornerRadius="12" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="14">
+                <Border Grid.Row="0" Background="#313338" CornerRadius="13" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Text="ПРЕДПРОСМОТР В DISCORD" FontSize="11" FontWeight="Bold" Foreground="#949BA4" Margin="0,0,0,12"/>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="ПРЕДПРОСМОТР В DISCORD" FontSize="11" FontWeight="Bold" Foreground="#949BA4" VerticalAlignment="Center"/>
+                            <Button HorizontalAlignment="Right" Style="{StaticResource ToolBtn}" Margin="0" Padding="9,3" FontSize="11.5"
+                                    Content="👤 Профиль (ава / ник)" Click="OnToggleProfileEditor"/>
+                        </Grid>
 
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <!-- Collapsible Profile Editor -->
+                        <Border x:Name="ProfileEditorPanel" Grid.Row="1" Visibility="Collapsed" Background="#232428" CornerRadius="10" Padding="10" Margin="0,0,0,10" BorderBrush="#2AFFFFFF" BorderThickness="1">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ProfileNameBox" Style="{StaticResource DarkInput}" TextChanged="OnProfileChanged" ToolTip="Никнейм в предпросмотре"/>
+                                    <Button Grid.Column="1" Style="{StaticResource ToolBtn}" Margin="6,0,0,0" Content="🖼 Аватарка" Click="OnPickAvatarClick"/>
+                                    <Button Grid.Column="2" Style="{StaticResource ToolBtn}" Margin="4,0,0,0" Content="Сброс" Click="OnResetAvatarClick"/>
+                                </Grid>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Цвет роли:" Foreground="#949BA4" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#FFFFFF" Tag="#FFFFFF" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#5865F2" Tag="#5865F2" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#57F287" Tag="#57F287" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#FEE75C" Tag="#FEE75C" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#EB459E" Tag="#EB459E" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#ED4245" Tag="#ED4245" Click="OnRoleColorClick"/>
+                                    <Button Style="{StaticResource AnsiSwatch}" Background="#00A8FC" Tag="#00A8FC" Click="OnRoleColorClick"/>
+                                    <CheckBox x:Name="BotBadgeCheck" Content="Значок APP" Foreground="#DBDEE1" FontSize="11.5" Margin="6,0,0,0" VerticalAlignment="Center" Checked="OnProfileChanged" Unchecked="OnProfileChanged"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="42"/>
+                                    <ColumnDefinition Width="46"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Ellipse Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Left" Fill="#5865F2"/>
-                                <TextBlock Text="DS" FontWeight="Bold" FontSize="13" Foreground="White"
-                                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9,9,0,0"/>
+                                <!-- Avatar Circle (shows custom image or DS fallback) -->
+                                <Grid Width="38" Height="38" VerticalAlignment="Top" HorizontalAlignment="Left">
+                                    <Ellipse x:Name="PreviewAvatarFallback" Fill="#5865F2"/>
+                                    <TextBlock x:Name="PreviewAvatarInitials" Text="DS" FontWeight="Bold" FontSize="13" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="PreviewAvatarImageEllipse" Visibility="Collapsed">
+                                        <Ellipse.Fill>
+                                            <ImageBrush x:Name="PreviewAvatarBrush" Stretch="UniformToFill"/>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                </Grid>
 
-                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                <StackPanel Grid.Column="1" Margin="4,0,0,0">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                        <TextBlock Text="Ты" FontWeight="SemiBold" FontSize="14" Foreground="#FFFFFF" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Сегодня в 17:05" FontSize="11.5" Foreground="#949BA4" VerticalAlignment="Bottom"/>
+                                        <TextBlock x:Name="PreviewUserName" Text="Ты" FontWeight="SemiBold" FontSize="14.5" Foreground="#FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <Border x:Name="PreviewAppBadge" Visibility="Collapsed" Background="#5865F2" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="APP" FontSize="9.5" FontWeight="Bold" Foreground="White"/>
+                                        </Border>
+                                        <TextBlock Text="Сегодня в 18:50" FontSize="11.5" Foreground="#949BA4" VerticalAlignment="Center"/>
                                     </StackPanel>
 
                                     <RichTextBox x:Name="PreviewRichBox"
@@ -504,6 +597,22 @@
                                                  BorderThickness="0"
                                                  Padding="0"
                                                  IsDocumentEnabled="True"/>
+
+                                    <!-- Live Embed Preview Card -->
+                                    <Border x:Name="PreviewEmbedCard"
+                                            Visibility="Collapsed"
+                                            Margin="0,8,0,0"
+                                            Background="#2B2D31"
+                                            BorderThickness="4,0,0,0"
+                                            BorderBrush="#5865F2"
+                                            CornerRadius="4"
+                                            Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock x:Name="PreviewEmbedTitle" Text="Заголовок Embed" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="PreviewEmbedDesc" Text="" TextWrapping="Wrap" FontSize="13" Foreground="#DBDEE1"/>
+                                            <TextBlock x:Name="PreviewEmbedFooter" Text="Discord Text Studio" FontSize="11" Foreground="#949BA4" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </Grid>
                         </ScrollViewer>
@@ -511,13 +620,13 @@
                 </Border>
 
                 <!-- Quick Tip Card -->
-                <Border Grid.Row="2" Background="#232428" CornerRadius="10" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="12,10">
+                <Border Grid.Row="2" Background="#202227" CornerRadius="10" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="12,10">
                     <StackPanel>
-                        <TextBlock Text="Работает без горячих клавиш:" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,4"/>
+                        <TextBlock Text="Быстрое оформление прямо в приложении Discord:" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,4"/>
                         <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#B5BAC1" LineHeight="18">
-                            Выдели текст мышкой (или двойным кликом / Ctrl+A) прямо в Discord — над курсором появится панель.
-                            Дополнительно: <Run Text="Alt+D" FontWeight="Bold" Foreground="#5865F2"/> вызывает панель вручную,
-                            <Run Text="Ctrl+Shift+B/I/U/S/H/C/Q" FontWeight="Bold" Foreground="#DBDEE1"/> форматируют сразу.
+                            Выдели текст мышкой (или двойным кликом / Ctrl+A) в Discord — плавающая панель появится сама.
+                            <Run Text="Alt+D" FontWeight="Bold" Foreground="#5865F2"/> вызывает панель вручную,
+                            <Run Text="Ctrl+Shift+B/I/U/S/H/C/Q" FontWeight="Bold" Foreground="#DBDEE1"/> работают без панели.
                         </TextBlock>
                     </StackPanel>
                 </Border>

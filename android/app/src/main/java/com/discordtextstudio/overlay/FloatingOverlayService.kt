@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -56,7 +57,6 @@ class FloatingOverlayService : Service() {
     private var bubbleView: TextView? = null
     private var panelView: LinearLayout? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
-    private var panelParams: WindowManager.LayoutParams? = null
     private var isPanelOpen = false
 
     override fun onCreate() {
@@ -80,6 +80,12 @@ class FloatingOverlayService : Service() {
         return START_STICKY
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        collapsePanel()
+        clampBubbleToScreen()
+    }
+
     override fun onDestroy() {
         isRunning = false
         activeInstance = null
@@ -91,6 +97,9 @@ class FloatingOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun screenWidth(): Int = resources.displayMetrics.widthPixels
+    private fun screenHeight(): Int = resources.displayMetrics.heightPixels
 
     private fun createNotification(): Notification {
         val mgr = getSystemService(NotificationManager::class.java)
@@ -121,21 +130,22 @@ class FloatingOverlayService : Service() {
     }
 
     private fun createBubble() {
-        val size = dp(50)
+        val size = dp(48)
         val bg = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.parseColor("#5865F2"), Color.parseColor("#2AA198"))
         ).apply {
             shape = GradientDrawable.OVAL
-            setStroke(dp(1), Color.parseColor("#66FFFFFF"))
+            setStroke(dp(1), Color.parseColor("#88FFFFFF"))
         }
 
         val bubble = TextView(this).apply {
             text = "✦"
-            textSize = 22f
+            textSize = 21f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             background = bg
+            alpha = 0.72f
             elevation = dp(8).toFloat()
             val show = DiscordAccessibilityService.isInDiscord || TemplateStore.isShowEverywhere(this@FloatingOverlayService)
             visibility = if (show) View.VISIBLE else View.GONE
@@ -148,7 +158,7 @@ class FloatingOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(12)
+            x = dp(10)
             y = dp(240)
         }
 
@@ -161,6 +171,7 @@ class FloatingOverlayService : Service() {
         bubble.setOnTouchListener { _, ev ->
             when (ev.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    bubble.alpha = 1.0f
                     startX = params.x
                     startY = params.y
                     touchX = ev.rawX
@@ -171,14 +182,19 @@ class FloatingOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (ev.rawX - touchX).toInt()
                     val dy = (ev.rawY - touchY).toInt()
-                    if (abs(dx) > dp(4) || abs(dy) > dp(4)) moved = true
-                    params.x = startX + dx
-                    params.y = startY + dy
+                    if (abs(dx) > dp(5) || abs(dy) > dp(5)) moved = true
+                    params.x = (startX + dx).coerceIn(0, (screenWidth() - size).coerceAtLeast(0))
+                    params.y = (startY + dy).coerceIn(dp(24), (screenHeight() - size - dp(40)).coerceAtLeast(dp(24)))
                     windowManager.updateViewLayout(bubble, params)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) togglePanel()
+                    if (!moved) {
+                        togglePanel()
+                    } else {
+                        snapBubbleToEdge()
+                    }
+                    if (!isPanelOpen) bubble.alpha = 0.72f
                     true
                 }
                 else -> false
@@ -190,12 +206,33 @@ class FloatingOverlayService : Service() {
         windowManager.addView(bubble, params)
     }
 
+    private fun snapBubbleToEdge() {
+        val bubble = bubbleView ?: return
+        val params = bubbleParams ?: return
+        val size = dp(48)
+        val margin = dp(10)
+        val center = params.x + size / 2
+        params.x = if (center < screenWidth() / 2) margin else (screenWidth() - size - margin).coerceAtLeast(margin)
+        runCatching { windowManager.updateViewLayout(bubble, params) }
+    }
+
+    private fun clampBubbleToScreen() {
+        val bubble = bubbleView ?: return
+        val params = bubbleParams ?: return
+        val size = dp(48)
+        val margin = dp(10)
+        params.x = if (params.x < screenWidth() / 2) margin else (screenWidth() - size - margin).coerceAtLeast(margin)
+        params.y = params.y.coerceIn(dp(24), (screenHeight() - size - dp(40)).coerceAtLeast(dp(24)))
+        runCatching { windowManager.updateViewLayout(bubble, params) }
+    }
+
     private fun togglePanel() {
         if (isPanelOpen) collapsePanel() else expandPanel()
     }
 
     private fun collapsePanel() {
         isPanelOpen = false
+        bubbleView?.alpha = 0.72f
         panelView?.let {
             runCatching { windowManager.removeView(it) }
         }
@@ -205,6 +242,7 @@ class FloatingOverlayService : Service() {
     private fun expandPanel() {
         collapsePanel()
         isPanelOpen = true
+        bubbleView?.alpha = 1.0f
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -212,9 +250,9 @@ class FloatingOverlayService : Service() {
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#F518191D"))
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.parseColor("#665865F2"))
+                setStroke(dp(1), Color.parseColor("#775865F2"))
             }
-            elevation = dp(12).toFloat()
+            elevation = dp(14).toFloat()
         }
 
         // Row 1: Markdown tools
@@ -275,9 +313,8 @@ class FloatingOverlayService : Service() {
             })
         }
         row2.addView(makeChip("🕒 Время") {
-            applyToDiscord { curr ->
-                val ts = DiscordMarkdown.formatTimestamp(0, "R")
-                if (curr.isBlank()) ts else "$curr $ts"
+            applyToDiscord(insertAtCaretOnly = true) {
+                DiscordMarkdown.formatTimestamp(0, "R")
             }
         })
         container.addView(wrapScroll(row2))
@@ -295,20 +332,44 @@ class FloatingOverlayService : Service() {
         row3.addView(makeChip("✕ Закрыть", "#F23F43") { collapsePanel() })
         container.addView(wrapScroll(row3))
 
-        val maxW = (resources.displayMetrics.widthPixels * 0.92).toInt()
+        val maxW = (screenWidth() * 0.94).toInt()
+        container.measure(
+            View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val panelH = container.measuredHeight
+        val bubbleY = bubbleParams?.y ?: dp(200)
+        val bubbleH = dp(48)
+
+        // Open below bubble if room exists, otherwise open above bubble!
+        val placeAbove = bubbleY + bubbleH + dp(12) + panelH > screenHeight() - dp(30)
+        val targetY = if (placeAbove) {
+            (bubbleY - panelH - dp(8)).coerceAtLeast(dp(24))
+        } else {
+            (bubbleY + bubbleH + dp(8)).coerceAtMost((screenHeight() - panelH - dp(24)).coerceAtLeast(dp(24)))
+        }
+
         val params = WindowManager.LayoutParams(
             maxW,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (bubbleParams?.y ?: dp(200)) + dp(56)
+            y = targetY
+        }
+
+        container.setOnTouchListener { _, ev ->
+            if (ev.action == MotionEvent.ACTION_OUTSIDE) {
+                collapsePanel()
+                true
+            } else {
+                false
+            }
         }
 
         panelView = container
-        panelParams = params
         windowManager.addView(container, params)
     }
 
@@ -355,13 +416,13 @@ class FloatingOverlayService : Service() {
         }
     }
 
-    private fun applyToDiscord(transform: (String) -> String) {
+    private fun applyToDiscord(insertAtCaretOnly: Boolean = false, transform: (String) -> String) {
         val svc = DiscordAccessibilityService.instance
         if (svc == null) {
             Toast.makeText(this, "Включи «Спец. возможности» для Discord Text Studio", Toast.LENGTH_SHORT).show()
             return
         }
-        val ok = svc.formatActiveInput(transform)
+        val ok = svc.formatActiveInput(insertAtCaretOnly, transform)
         if (!ok) {
             Toast.makeText(this, "Поставь курсор в поле ввода сообщения Discord", Toast.LENGTH_SHORT).show()
         } else {

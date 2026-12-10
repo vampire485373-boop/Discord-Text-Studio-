@@ -102,6 +102,21 @@ public static class UpdateService
         }
     }
 
+    public static bool CanWriteToInstallDirectory()
+    {
+        try
+        {
+            var probe = Path.Combine(AppContext.BaseDirectory, $".write_test_{Environment.ProcessId}.tmp");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static async Task<bool> DownloadAndApplyUpdateAsync(
         string downloadUrl,
         IProgress<int>? progress,

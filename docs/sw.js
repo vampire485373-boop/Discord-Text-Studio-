@@ -1,4 +1,4 @@
-const CACHE = 'ds-studio-v3';
+const CACHE = 'ds-studio-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

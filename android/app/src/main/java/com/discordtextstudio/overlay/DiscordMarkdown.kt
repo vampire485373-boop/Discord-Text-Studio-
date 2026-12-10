@@ -42,7 +42,12 @@ object DiscordMarkdown {
     }
 
     fun wrapAnsi(text: String, color: AnsiColor, bold: Boolean = true): String {
-        val core = text.ifEmpty { "цветной текст" }
+        var clean = text.trim()
+        if (clean.startsWith("```ansi", ignoreCase = true) && clean.endsWith("```")) {
+            clean = clean.substring(7, clean.length - 3).trim('\r', '\n')
+        }
+        clean = Regex("\u001B\\[[0-9;]*m").replace(clean, "")
+        val core = clean.ifEmpty { "цветной текст" }
         val codeStr = if (bold) "1;${color.code}" else "${color.code}"
         return "```ansi\n\u001B[${codeStr}m$core\u001B[0m\n```"
     }

@@ -100,6 +100,18 @@ public partial class App : System.Windows.Application
             SettingsService.Save();
         };
         menu.Items.Add(autoItem);
+
+        var startupItem = new WinForms.ToolStripMenuItem("Автозапуск с Windows")
+        {
+            Checked = SettingsService.Current.AutoStartWithWindows,
+            CheckOnClick = true
+        };
+        startupItem.CheckedChanged += (_, _) =>
+        {
+            SettingsService.SetAutoStart(startupItem.Checked);
+        };
+        menu.Items.Add(startupItem);
+
         menu.Items.Add($"🔄 Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => ExitApp());
@@ -308,7 +320,7 @@ public partial class App : System.Windows.Application
                             _floatingToolbar?.HideToolbar();
                             await ClipboardFormatter.TransformSelectionInDiscordAsync(
                                 discordHwnd,
-                                text => DiscordMarkdown.Apply(text, act),
+                                (text, clip) => DiscordMarkdown.Apply(text, act, clip),
                                 SettingsService.Current.RestoreClipboard);
                         });
                         return (IntPtr)1;

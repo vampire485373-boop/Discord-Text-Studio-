@@ -1,28 +1,52 @@
 using System.ComponentModel;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DiscordTextStudio.Services;
+using Microsoft.Win32;
+using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 
 namespace DiscordTextStudio.UI;
 
 public partial class StudioWindow : Window
 {
+    private static readonly HttpClient WebhookHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+
     public bool AllowClose { get; set; }
     private readonly DispatcherTimer _statusTimer;
+    private readonly DispatcherTimer _previewDebounceTimer;
     private readonly Action _shutdownApp;
+    private string _embedColorHex = "#5865F2";
 
     public StudioWindow(Action shutdownApp)
     {
         _shutdownApp = shutdownApp;
         InitializeComponent();
         VersionBadgeText.Text = $"v{UpdateService.CurrentVersionString}";
+
         AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
         RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
+        AutoStartCheck.IsChecked = SettingsService.Current.AutoStartWithWindows;
+
+        ProfileNameBox.Text = SettingsService.Current.ProfileName;
+        BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
         NewTemplateNameBox.Text = "Мой шаблон";
 
+        _previewDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+        _previewDebounceTimer.Tick += (_, _) =>
+        {
+            _previewDebounceTimer.Stop();
+            UpdatePreview();
+        };
+
+        ApplyProfileToPreview();
         RefreshCustomTemplates();
         UpdateDiscordStatus();
         UpdatePreview();
@@ -44,6 +68,7 @@ public partial class StudioWindow : Window
             return;
         }
         _statusTimer.Stop();
+        _previewDebounceTimer.Stop();
         base.OnClosing(e);
     }
 
@@ -68,6 +93,7 @@ public partial class StudioWindow : Window
         PanelFormat.Visibility = TabFormat.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelAnsi.Visibility = TabAnsi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelTemplates.Visibility = TabTemplates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PanelWebhook.Visibility = TabWebhook.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnSettingChanged(object sender, RoutedEventArgs e)
@@ -78,9 +104,16 @@ public partial class StudioWindow : Window
         SettingsService.Save();
     }
 
+    private void OnAutoStartChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        SettingsService.SetAutoStart(AutoStartCheck.IsChecked == true);
+    }
+
     private void OnEditorTextChanged(object sender, TextChangedEventArgs e)
     {
-        UpdatePreview();
+        _previewDebounceTimer.Stop();
+        _previewDebounceTimer.Start();
     }
 
     private void UpdatePreview()
@@ -96,6 +129,185 @@ public partial class StudioWindow : Window
             CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F0B232"));
         else
             CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
+
+        UpdateEmbedPreview();
+    }
+
+    private void UpdateEmbedPreview()
+    {
+        if (EmbedPreviewToggle == null) return;
+        if (EmbedPreviewToggle.IsChecked == true)
+        {
+            PreviewEmbedCard.Visibility = Visibility.Visible;
+            PreviewEmbedTitle.Text = string.IsNullOrWhiteSpace(EmbedTitleBox.Text) ? "Без заголовка" : EmbedTitleBox.Text;
+            PreviewEmbedDesc.Text = EditorBox.Text;
+            PreviewEmbedFooter.Text = EmbedFooterBox.Text;
+            try
+            {
+                PreviewEmbedCard.BorderBrush = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(_embedColorHex));
+            }
+            catch { }
+        }
+        else
+        {
+            PreviewEmbedCard.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnEmbedChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        UpdateEmbedPreview();
+    }
+
+    private void OnEmbedColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string hex)
+        {
+            _embedColorHex = hex;
+            EmbedPreviewToggle.IsChecked = true;
+            UpdateEmbedPreview();
+        }
+    }
+
+    private async void OnSendWebhookClick(object sender, RoutedEventArgs e)
+    {
+        var url = WebhookUrlBox.Text?.Trim();
+        if (string.IsNullOrEmpty(url) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            System.Windows.MessageBox.Show("Вставь корректный Discord Webhook URL (https://discord.com/api/webhooks/...)", "Webhook", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        int colorInt = Convert.ToInt32(_embedColorHex.TrimStart('#'), 16);
+        var payload = new
+        {
+            username = string.IsNullOrWhiteSpace(SettingsService.Current.ProfileName) ? "Discord Text Studio" : SettingsService.Current.ProfileName,
+            embeds = new[]
+            {
+                new
+                {
+                    title = EmbedTitleBox.Text ?? string.Empty,
+                    description = EditorBox.Text ?? string.Empty,
+                    color = colorInt,
+                    footer = string.IsNullOrWhiteSpace(EmbedFooterBox.Text) ? null : new { text = EmbedFooterBox.Text }
+                }
+            }
+        };
+
+        try
+        {
+            var json = JsonSerializer.Serialize(payload);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var resp = await WebhookHttp.PostAsync(url, content);
+            if (resp.IsSuccessStatusCode)
+            {
+                System.Windows.MessageBox.Show("Embed успешно отправлен через Webhook!", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                System.Windows.MessageBox.Show($"Ошибка отправки: HTTP {(int)resp.StatusCode}", "Webhook", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Ошибка сети: {ex.Message}", "Webhook", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // Profile customization
+    private void OnToggleProfileEditor(object sender, RoutedEventArgs e)
+    {
+        ProfileEditorPanel.Visibility = ProfileEditorPanel.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void OnProfileChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        SettingsService.Current.ProfileName = string.IsNullOrWhiteSpace(ProfileNameBox.Text) ? "Ты" : ProfileNameBox.Text.Trim();
+        SettingsService.Current.ShowBotBadge = BotBadgeCheck.IsChecked == true;
+        SettingsService.Save();
+        ApplyProfileToPreview();
+    }
+
+    private void OnRoleColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string hex)
+        {
+            SettingsService.Current.ProfileRoleColor = hex;
+            SettingsService.Save();
+            ApplyProfileToPreview();
+        }
+    }
+
+    private void OnPickAvatarClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Выбери картинку для аватарки",
+            Filter = "Изображения|*.png;*.jpg;*.jpeg;*.webp;*.bmp"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            SettingsService.Current.ProfileAvatarPath = dlg.FileName;
+            SettingsService.Save();
+            ApplyProfileToPreview();
+        }
+    }
+
+    private void OnResetAvatarClick(object sender, RoutedEventArgs e)
+    {
+        SettingsService.Current.ProfileAvatarPath = string.Empty;
+        SettingsService.Save();
+        ApplyProfileToPreview();
+    }
+
+    private void ApplyProfileToPreview()
+    {
+        var name = string.IsNullOrWhiteSpace(SettingsService.Current.ProfileName) ? "Ты" : SettingsService.Current.ProfileName;
+        PreviewUserName.Text = name;
+        PreviewAvatarInitials.Text = name.Length >= 2 ? name[..2].ToUpperInvariant() : name.ToUpperInvariant();
+        PreviewAppBadge.Visibility = SettingsService.Current.ShowBotBadge ? Visibility.Visible : Visibility.Collapsed;
+
+        try
+        {
+            PreviewUserName.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(SettingsService.Current.ProfileRoleColor));
+        }
+        catch
+        {
+            PreviewUserName.Foreground = System.Windows.Media.Brushes.White;
+        }
+
+        var avatarPath = SettingsService.Current.ProfileAvatarPath;
+        if (!string.IsNullOrWhiteSpace(avatarPath) && File.Exists(avatarPath))
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = 96;
+                bmp.UriSource = new Uri(avatarPath, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+
+                PreviewAvatarBrush.ImageSource = bmp;
+                PreviewAvatarImageEllipse.Visibility = Visibility.Visible;
+                PreviewAvatarFallback.Visibility = Visibility.Collapsed;
+                PreviewAvatarInitials.Visibility = Visibility.Collapsed;
+                return;
+            }
+            catch
+            {
+                // Fallback to initials
+            }
+        }
+
+        PreviewAvatarImageEllipse.Visibility = Visibility.Collapsed;
+        PreviewAvatarFallback.Visibility = Visibility.Visible;
+        PreviewAvatarInitials.Visibility = Visibility.Visible;
     }
 
     private void OnFormatClick(object sender, RoutedEventArgs e)
@@ -103,7 +315,13 @@ public partial class StudioWindow : Window
         if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
         if (!Enum.TryParse<FormatAction>(tag, out var action)) return;
 
-        ApplyToSelection(sel => DiscordMarkdown.Apply(sel, action));
+        string? clipHint = null;
+        if (action == FormatAction.MaskedLink)
+        {
+            try { if (System.Windows.Clipboard.ContainsText()) clipHint = System.Windows.Clipboard.GetText(); } catch { }
+        }
+
+        ApplyToSelection(sel => DiscordMarkdown.Apply(sel, action, clipHint));
     }
 
     private void OnUnicodeStyleClick(object sender, RoutedEventArgs e)
@@ -212,9 +430,7 @@ public partial class StudioWindow : Window
         };
 
         if (key is "div1" or "div2")
-        {
             InsertAtCursor(snippet);
-        }
         else
         {
             EditorBox.Text = snippet;
@@ -238,11 +454,44 @@ public partial class StudioWindow : Window
     {
         var name = NewTemplateNameBox.Text?.Trim();
         var content = EditorBox.Text;
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(content))
-            return;
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(content)) return;
 
         SettingsService.SaveCustomTemplate(name, "Пользовательский", content);
         RefreshCustomTemplates();
+    }
+
+    private void OnExportTemplatesClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = "discord-templates.json",
+            Filter = "JSON файлы|*.json"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            File.WriteAllText(dlg.FileName, SettingsService.ExportTemplatesJson());
+        }
+    }
+
+    private void OnImportTemplatesClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "JSON файлы|*.json"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                int added = SettingsService.ImportTemplatesJson(File.ReadAllText(dlg.FileName));
+                RefreshCustomTemplates();
+                System.Windows.MessageBox.Show($"Импортировано шаблонов: {added}", "Импорт", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Неверный формат файла: {ex.Message}", "Импорт", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
     }
 
     private void RefreshCustomTemplates()
@@ -252,7 +501,7 @@ public partial class StudioWindow : Window
         {
             CustomTemplatesPanel.Children.Add(new TextBlock
             {
-                Text = "Пока нет сохранённых шаблонов. Напиши макет в редакторе и нажми «Сохранить шаблон».",
+                Text = "Пока нет сохранённых шаблонов. Напиши макет и нажми «Сохранить».",
                 Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#6D727B")),
                 FontSize = 11.5,
                 TextWrapping = TextWrapping.Wrap
@@ -282,14 +531,9 @@ public partial class StudioWindow : Window
             applyBtn.Click += (_, _) =>
             {
                 var current = EditorBox.SelectionLength > 0 ? EditorBox.SelectedText : EditorBox.Text;
-                if (capturedTpl.Content.Contains("{text}", StringComparison.Ordinal))
-                {
-                    EditorBox.Text = DiscordMarkdown.ApplyTemplate(capturedTpl.Content, current);
-                }
-                else
-                {
-                    EditorBox.Text = DiscordMarkdown.ApplyTemplate(capturedTpl.Content, string.Empty);
-                }
+                EditorBox.Text = capturedTpl.Content.Contains("{text}", StringComparison.Ordinal)
+                    ? DiscordMarkdown.ApplyTemplate(capturedTpl.Content, current)
+                    : DiscordMarkdown.ApplyTemplate(capturedTpl.Content, string.Empty);
                 EditorBox.Focus();
             };
 
@@ -333,9 +577,7 @@ public partial class StudioWindow : Window
 
         Activate();
         if (!string.IsNullOrEmpty(captured))
-        {
             LoadText(captured);
-        }
     }
 
     private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
@@ -377,8 +619,16 @@ public partial class StudioWindow : Window
             return;
         }
 
-        if (string.IsNullOrEmpty(result.DownloadUrl))
+        if (string.IsNullOrEmpty(result.DownloadUrl) || !UpdateService.CanWriteToInstallDirectory())
         {
+            if (!UpdateService.CanWriteToInstallDirectory())
+            {
+                System.Windows.MessageBox.Show(
+                    "Нет прав на запись в папку установки (например, Program Files). Открою страницу релиза для ручного обновления.",
+                    "Права доступа",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
             if (!string.IsNullOrEmpty(result.ReleaseUrl))
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -392,19 +642,11 @@ public partial class StudioWindow : Window
             return;
         }
 
-        var progress = new Progress<int>(pct =>
-        {
-            CheckUpdatesBtn.Content = $"⬇ Загрузка {pct}%";
-        });
-
+        var progress = new Progress<int>(pct => CheckUpdatesBtn.Content = $"⬇ Загрузка {pct}%");
         bool ok = await UpdateService.DownloadAndApplyUpdateAsync(result.DownloadUrl, progress, _shutdownApp);
         if (!ok)
         {
-            System.Windows.MessageBox.Show(
-                "Не удалось скачать или распаковать обновление.",
-                "Ошибка обновления",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            System.Windows.MessageBox.Show("Не удалось скачать или распаковать обновление.", "Ошибка обновления", MessageBoxButton.OK, MessageBoxImage.Error);
             CheckUpdatesBtn.Content = "🔄 Проверить обновления";
             CheckUpdatesBtn.IsEnabled = true;
         }

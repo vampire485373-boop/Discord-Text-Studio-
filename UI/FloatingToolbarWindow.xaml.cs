@@ -157,7 +157,7 @@ public partial class FloatingToolbarWindow : Window
         HideToolbar();
         await ClipboardFormatter.TransformSelectionInDiscordAsync(
             _targetDiscordHwnd,
-            text => DiscordMarkdown.Apply(text, action),
+            (text, clip) => DiscordMarkdown.Apply(text, action, clip),
             SettingsService.Current.RestoreClipboard);
     }
 

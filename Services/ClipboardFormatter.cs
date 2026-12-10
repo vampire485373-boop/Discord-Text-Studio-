@@ -7,9 +7,15 @@ public static class ClipboardFormatter
 {
     private static readonly SemaphoreSlim OpLock = new(1, 1);
 
-    public static async Task<bool> TransformSelectionInDiscordAsync(
+    public static Task<bool> TransformSelectionInDiscordAsync(
         IntPtr discordHwnd,
         Func<string, string> transform,
+        bool restoreOriginalClipboard = true) =>
+        TransformSelectionInDiscordAsync(discordHwnd, (sel, _) => transform(sel), restoreOriginalClipboard);
+
+    public static async Task<bool> TransformSelectionInDiscordAsync(
+        IntPtr discordHwnd,
+        Func<string, string?, string> transform,
         bool restoreOriginalClipboard = true)
     {
         if (discordHwnd == IntPtr.Zero) return false;
@@ -17,14 +23,8 @@ public static class ClipboardFormatter
 
         try
         {
-            string? originalClipboard = null;
-            bool hadOriginalText = false;
-
-            if (restoreOriginalClipboard)
-            {
-                originalClipboard = await TryGetClipboardTextAsync();
-                hadOriginalText = originalClipboard != null;
-            }
+            string? originalClipboard = await TryGetClipboardTextAsync();
+            bool hadOriginalText = originalClipboard != null;
 
             if (Win32.GetForegroundWindow() != discordHwnd)
             {
@@ -52,7 +52,7 @@ public static class ClipboardFormatter
                 selectedText = await TryGetClipboardTextAsync() ?? string.Empty;
             }
 
-            string formatted = transform(selectedText);
+            string formatted = transform(selectedText, originalClipboard);
             if (string.IsNullOrEmpty(formatted)) return false;
 
             if (!await TrySetClipboardTextAsync(formatted))
