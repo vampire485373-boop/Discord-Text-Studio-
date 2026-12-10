@@ -1,0 +1,14 @@
+# .NET / Visual Studio
+bin/
+obj/
+publish/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+
+# OS / Temp
+Thumbs.db
+Desktop.ini
+*.log

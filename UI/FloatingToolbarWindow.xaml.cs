@@ -1,0 +1,239 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using DiscordTextStudio.Services;
+using WinForms = System.Windows.Forms;
+using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
+using WpfSize = System.Windows.Size;
+
+namespace DiscordTextStudio.UI;
+
+public partial class FloatingToolbarWindow : Window
+{
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    private IntPtr _targetDiscordHwnd;
+    private readonly Action<string?> _openStudioCallback;
+    private readonly DispatcherTimer _focusGuardTimer;
+    private readonly DispatcherTimer _idleTimer;
+
+    public FloatingToolbarWindow(Action<string?> openStudioCallback)
+    {
+        _openStudioCallback = openStudioCallback;
+        InitializeComponent();
+        new WindowInteropHelper(this).EnsureHandle();
+
+        _focusGuardTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+        _focusGuardTimer.Tick += (_, _) =>
+        {
+            if (IsVisible && !DiscordDetector.IsDiscordForeground())
+            {
+                HideToolbar();
+            }
+        };
+
+        _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5.5) };
+        _idleTimer.Tick += (_, _) =>
+        {
+            if (IsVisible && !IsMouseOver)
+            {
+                HideToolbar();
+            }
+        };
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new WindowInteropHelper(this).Handle;
+        var exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+        SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE);
+    }
+
+    public void ShowAtCursor(IntPtr discordHwnd, double screenX, double screenY)
+    {
+        _targetDiscordHwnd = discordHwnd;
+        AnsiBar.Visibility = Visibility.Collapsed;
+        StyleBar.Visibility = Visibility.Collapsed;
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        double dipX = screenX / scaleX;
+        double dipY = screenY / scaleY;
+
+        Measure(new WpfSize(double.PositiveInfinity, double.PositiveInfinity));
+        double width = DesiredSize.Width > 0 ? DesiredSize.Width : 640;
+        double height = DesiredSize.Height > 0 ? DesiredSize.Height : 60;
+
+        var screen = WinForms.Screen.FromPoint(new System.Drawing.Point((int)screenX, (int)screenY)).WorkingArea;
+        double workLeft = screen.Left / scaleX;
+        double workTop = screen.Top / scaleY;
+        double workRight = screen.Right / scaleX;
+        double workBottom = screen.Bottom / scaleY;
+
+        double left = Math.Clamp(dipX - width / 2.0, workLeft + 6, Math.Max(workLeft + 6, workRight - width - 6));
+        double top = dipY - height - 12;
+        if (top < workTop + 6)
+            top = Math.Min(dipY + 18, workBottom - height - 6);
+
+        Left = left;
+        Top = top;
+        Opacity = 0;
+        Show();
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110)));
+
+        _focusGuardTimer.Start();
+        _idleTimer.Stop();
+        _idleTimer.Start();
+    }
+
+    public void HideToolbar()
+    {
+        _focusGuardTimer.Stop();
+        _idleTimer.Stop();
+        AnsiBar.Visibility = Visibility.Collapsed;
+        StyleBar.Visibility = Visibility.Collapsed;
+        Hide();
+    }
+
+    public bool IsPointInside(int screenX, int screenY)
+    {
+        if (!IsVisible) return false;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        double x = screenX / scaleX;
+        double y = screenY / scaleY;
+
+        return x >= Left && x <= Left + ActualWidth && y >= Top && y <= Top + ActualHeight;
+    }
+
+    private void OnToolbarMouseEnter(object sender, WpfMouseEventArgs e)
+    {
+        _idleTimer.Stop();
+    }
+
+    private void OnToolbarMouseLeave(object sender, WpfMouseEventArgs e)
+    {
+        if (IsVisible)
+        {
+            _idleTimer.Stop();
+            _idleTimer.Start();
+        }
+    }
+
+    private void ReclampVertical()
+    {
+        UpdateLayout();
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var screen = WinForms.Screen.FromPoint(new System.Drawing.Point((int)(Left * scaleX), (int)(Top * scaleY))).WorkingArea;
+        double workBottom = screen.Bottom / scaleY;
+        if (Top + ActualHeight > workBottom - 6)
+        {
+            Top = Math.Max(screen.Top / scaleY + 6, workBottom - ActualHeight - 6);
+        }
+    }
+
+    private async void OnFormatClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<FormatAction>(tag, out var action)) return;
+
+        HideToolbar();
+        await ClipboardFormatter.TransformSelectionInDiscordAsync(
+            _targetDiscordHwnd,
+            text => DiscordMarkdown.Apply(text, action),
+            SettingsService.Current.RestoreClipboard);
+    }
+
+    private void OnToggleAnsiBar(object sender, RoutedEventArgs e)
+    {
+        StyleBar.Visibility = Visibility.Collapsed;
+        AnsiBar.Visibility = AnsiBar.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        ReclampVertical();
+    }
+
+    private void OnToggleStyleBar(object sender, RoutedEventArgs e)
+    {
+        AnsiBar.Visibility = Visibility.Collapsed;
+        StyleBar.Visibility = StyleBar.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        ReclampVertical();
+    }
+
+    private async void OnAnsiColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AnsiColor>(tag, out var color)) return;
+
+        HideToolbar();
+        await ClipboardFormatter.TransformSelectionInDiscordAsync(
+            _targetDiscordHwnd,
+            text => DiscordMarkdown.WrapAnsi(string.IsNullOrEmpty(text) ? "текст" : text, color, bold: true),
+            SettingsService.Current.RestoreClipboard);
+    }
+
+    private async void OnAnsiBgClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AnsiBgColor>(tag, out var bg)) return;
+
+        HideToolbar();
+        await ClipboardFormatter.TransformSelectionInDiscordAsync(
+            _targetDiscordHwnd,
+            text => DiscordMarkdown.WrapAnsi(string.IsNullOrEmpty(text) ? "текст" : text, AnsiColor.White, bg: bg, bold: true),
+            SettingsService.Current.RestoreClipboard);
+    }
+
+    private async void OnUnicodeStyleClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<UnicodeTextStyle>(tag, out var style)) return;
+
+        HideToolbar();
+        await ClipboardFormatter.TransformSelectionInDiscordAsync(
+            _targetDiscordHwnd,
+            text => DiscordMarkdown.ApplyUnicodeStyle(text, style),
+            SettingsService.Current.RestoreClipboard);
+    }
+
+    private async void OnInsertTimestamp(object sender, RoutedEventArgs e)
+    {
+        HideToolbar();
+        var ts = DiscordMarkdown.FormatTimestamp(DateTimeOffset.Now, "R");
+        await ClipboardFormatter.PasteTextIntoDiscordAsync(_targetDiscordHwnd, ts);
+    }
+
+    private async void OnOpenStudio(object sender, RoutedEventArgs e)
+    {
+        var hwnd = _targetDiscordHwnd;
+        HideToolbar();
+        string captured = await ClipboardFormatter.CaptureSelectionFromDiscordAsync(
+            hwnd,
+            SettingsService.Current.RestoreClipboard);
+        _openStudioCallback(string.IsNullOrWhiteSpace(captured) ? null : captured);
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        HideToolbar();
+    }
+}

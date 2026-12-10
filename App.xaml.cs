@@ -1,0 +1,343 @@
+using System.Diagnostics;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows;
+using DiscordTextStudio.Native;
+using DiscordTextStudio.Services;
+using DiscordTextStudio.UI;
+using WinForms = System.Windows.Forms;
+
+namespace DiscordTextStudio;
+
+public partial class App : System.Windows.Application
+{
+    private Mutex? _instanceMutex;
+    private EventWaitHandle? _showWindowEvent;
+    private WinForms.NotifyIcon? _trayIcon;
+    private StudioWindow? _studioWindow;
+    private FloatingToolbarWindow? _floatingToolbar;
+
+    private IntPtr _mouseHook = IntPtr.Zero;
+    private IntPtr _keyboardHook = IntPtr.Zero;
+    private Win32.LowLevelMouseProc? _mouseProc;
+    private Win32.LowLevelKeyboardProc? _kbProc;
+
+    private bool _isDraggingInDiscord;
+    private Win32.POINT _dragStart;
+    private DateTime _lastClickTime = DateTime.MinValue;
+    private Win32.POINT _lastClickPos;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        _instanceMutex = new Mutex(true, "DiscordTextStudio_SingleInstance_Mutex", out bool isNew);
+        if (!isNew)
+        {
+            try
+            {
+                using var ev = EventWaitHandle.OpenExisting("DiscordTextStudio_ShowWindow_Event");
+                ev.Set();
+            }
+            catch
+            {
+                // Ignore if event not found
+            }
+            Shutdown();
+            return;
+        }
+
+        _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "DiscordTextStudio_ShowWindow_Event");
+        ThreadPool.RegisterWaitForSingleObject(_showWindowEvent, (_, _) =>
+        {
+            Dispatcher.BeginInvoke(() => OpenStudio());
+        }, null, -1, false);
+
+        SettingsService.Load();
+
+        _studioWindow = new StudioWindow();
+        _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
+
+        SetupTrayIcon();
+        InstallHooks();
+
+        _trayIcon?.ShowBalloonTip(
+            3500,
+            "Discord Text Studio запущен",
+            "Выдели любой текст в Discord мышкой — панель оформления появится сама.",
+            WinForms.ToolTipIcon.Info);
+    }
+
+    private void SetupTrayIcon()
+    {
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Открыть Discord Text Studio", null, (_, _) => OpenStudio());
+
+        var autoItem = new WinForms.ToolStripMenuItem("Авто-панель при выделении в ДС")
+        {
+            Checked = SettingsService.Current.AutoPopupOnSelection,
+            CheckOnClick = true
+        };
+        autoItem.CheckedChanged += (_, _) =>
+        {
+            SettingsService.Current.AutoPopupOnSelection = autoItem.Checked;
+            SettingsService.Save();
+        };
+        menu.Items.Add(autoItem);
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Выход", null, (_, _) => ExitApp());
+
+        _trayIcon = new WinForms.NotifyIcon
+        {
+            Icon = SystemIcons.Application,
+            Visible = true,
+            Text = "Discord Text Studio (Alt+D в Discord)",
+            ContextMenuStrip = menu
+        };
+        _trayIcon.DoubleClick += (_, _) => OpenStudio();
+    }
+
+    private void InstallHooks()
+    {
+        using var curProc = Process.GetCurrentProcess();
+        using var curMod = curProc.MainModule;
+        IntPtr hMod = Win32.GetModuleHandle(curMod?.ModuleName);
+
+        _mouseProc = MouseHookCallback;
+        _mouseHook = Win32.SetWindowsHookEx(Win32.WH_MOUSE_LL, _mouseProc, hMod, 0);
+
+        _kbProc = KeyboardHookCallback;
+        _keyboardHook = Win32.SetWindowsHookEx(Win32.WH_KEYBOARD_LL, _kbProc, hMod, 0);
+    }
+
+    private IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0)
+        {
+            int msg = wParam.ToInt32();
+            var info = Marshal.PtrToStructure<Win32.MSLLHOOKSTRUCT>(lParam);
+
+            if (msg == Win32.WM_RBUTTONDOWN || msg == Win32.WM_MBUTTONDOWN)
+            {
+                if (_floatingToolbar != null && _floatingToolbar.IsVisible && !_floatingToolbar.IsPointInside(info.pt.X, info.pt.Y))
+                {
+                    Dispatcher.BeginInvoke(() => _floatingToolbar.HideToolbar());
+                }
+            }
+            else if (msg == Win32.WM_LBUTTONDOWN)
+            {
+                if (_floatingToolbar != null && _floatingToolbar.IsVisible)
+                {
+                    if (_floatingToolbar.IsPointInside(info.pt.X, info.pt.Y))
+                    {
+                        // User is clicking a button on the floating toolbar; do not start a Discord drag
+                        _isDraggingInDiscord = false;
+                        return Win32.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+                    }
+                    Dispatcher.BeginInvoke(() => _floatingToolbar.HideToolbar());
+                }
+
+                if (DiscordDetector.IsDiscordForeground(out var discordHwnd))
+                {
+                    bool allowDrag = true;
+                    if (Win32.GetWindowRect(discordHwnd, out var rect))
+                    {
+                        int relX = info.pt.X - rect.Left;
+                        int relY = info.pt.Y - rect.Top;
+                        // Ignore titlebar (window drag) and far-left 72px server icon strip
+                        if (relY < 36 || relX < 72)
+                        {
+                            allowDrag = false;
+                        }
+                    }
+
+                    _isDraggingInDiscord = allowDrag;
+                    _dragStart = info.pt;
+                }
+                else
+                {
+                    _isDraggingInDiscord = false;
+                }
+            }
+            else if (msg == Win32.WM_LBUTTONUP && _isDraggingInDiscord)
+            {
+                _isDraggingInDiscord = false;
+                int dx = Math.Abs(info.pt.X - _dragStart.X);
+                int dy = Math.Abs(info.pt.Y - _dragStart.Y);
+
+                // Vertical-only movement is likely scrollbar dragging, not text selection
+                bool isVerticalScroll = dx < 6 && dy >= 10;
+                bool isDragSelect = !isVerticalScroll && dx >= 6;
+
+                var now = DateTime.UtcNow;
+                bool isDoubleClick = dx < 6 && dy < 6 &&
+                    (now - _lastClickTime).TotalMilliseconds <= 420 &&
+                    Math.Abs(info.pt.X - _lastClickPos.X) <= 6 &&
+                    Math.Abs(info.pt.Y - _lastClickPos.Y) <= 6;
+
+                _lastClickTime = isDoubleClick ? DateTime.MinValue : now;
+                _lastClickPos = info.pt;
+
+                if (SettingsService.Current.AutoPopupOnSelection && (isDragSelect || isDoubleClick))
+                {
+                    if (DiscordDetector.IsDiscordForeground(out var hwnd))
+                    {
+                        var pt = info.pt;
+                        Dispatcher.BeginInvoke(async () =>
+                        {
+                            await Task.Delay(75);
+                            if (DiscordDetector.IsDiscordForeground(out var currentHwnd) && currentHwnd == hwnd)
+                            {
+                                _floatingToolbar?.ShowAtCursor(hwnd, pt.X, pt.Y);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
+        return Win32.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+    }
+
+    private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0 && (wParam.ToInt32() == Win32.WM_KEYDOWN || wParam.ToInt32() == Win32.WM_SYSKEYDOWN))
+        {
+            var kb = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
+
+            // Ignore our own SendInput keystrokes
+            if ((kb.flags & Win32.LLKHF_INJECTED) != 0 || kb.dwExtraInfo == Win32.INJECTED_SIGNATURE)
+            {
+                return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+            }
+
+            uint vk = kb.vkCode;
+
+            bool alt = (Win32.GetAsyncKeyState(Win32.VK_MENU) & 0x8000) != 0;
+            bool ctrl = (Win32.GetAsyncKeyState(Win32.VK_CONTROL) & 0x8000) != 0;
+            bool shift = (Win32.GetAsyncKeyState(Win32.VK_SHIFT) & 0x8000) != 0;
+
+            // Escape hides floating toolbar
+            if (vk == 0x1B && _floatingToolbar is { IsVisible: true })
+            {
+                Dispatcher.BeginInvoke(() => _floatingToolbar.HideToolbar());
+                return (IntPtr)1;
+            }
+
+            // If user types, deletes, sends (Enter), cuts/pastes, or moves caret without Shift, selection is gone -> hide toolbar immediately
+            if (_floatingToolbar is { IsVisible: true })
+            {
+                bool isModifierOnly = vk is 0x10 or 0x11 or 0x12 or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5 or 0x5B or 0x5C;
+                bool isSelectionExtend = shift && vk is >= 0x21 and <= 0x28;
+                bool isOurShortcut = (alt && !ctrl && !shift && vk == 0x44) || (ctrl && shift && !alt);
+                bool isCopyOrSelectAll = ctrl && !alt && !shift && (vk == 0x43 || vk == 0x41);
+
+                if (!isModifierOnly && !isSelectionExtend && !isOurShortcut && !isCopyOrSelectAll)
+                {
+                    Dispatcher.BeginInvoke(() => _floatingToolbar.HideToolbar());
+                }
+            }
+
+            if (DiscordDetector.IsDiscordForeground(out var discordHwnd))
+            {
+                // Ctrl+A: let Discord select all, then show floating toolbar
+                if (ctrl && !alt && !shift && vk == 0x41 && SettingsService.Current.AutoPopupOnSelection)
+                {
+                    Dispatcher.BeginInvoke(async () =>
+                    {
+                        await Task.Delay(85);
+                        if (DiscordDetector.IsDiscordForeground(out var currentHwnd) && currentHwnd == discordHwnd)
+                        {
+                            Win32.GetCursorPos(out var pt);
+                            _floatingToolbar?.ShowAtCursor(discordHwnd, pt.X, pt.Y);
+                        }
+                    });
+                }
+
+                // Alt+D: Show floating toolbar at cursor
+                if (alt && !ctrl && !shift && vk == 0x44)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        Win32.GetCursorPos(out var pt);
+                        _floatingToolbar?.ShowAtCursor(discordHwnd, pt.X, pt.Y);
+                    });
+                    return (IntPtr)1;
+                }
+
+                // Ctrl+Shift+<Key> direct formatting in Discord
+                if (SettingsService.Current.EnableGlobalHotkeys && ctrl && shift && !alt)
+                {
+                    FormatAction? action = vk switch
+                    {
+                        0x42 => FormatAction.Bold,          // B
+                        0x49 => FormatAction.Italic,        // I
+                        0x55 => FormatAction.Underline,     // U
+                        0x53 => FormatAction.Strikethrough, // S
+                        0x48 => FormatAction.Spoiler,       // H
+                        0x43 => FormatAction.InlineCode,    // C
+                        0x51 => FormatAction.Quote,         // Q
+                        0x31 => FormatAction.Heading1,      // 1
+                        0x32 => FormatAction.Heading2,      // 2
+                        0x33 => FormatAction.Subtext,       // 3
+                        _ => null
+                    };
+
+                    if (action.HasValue)
+                    {
+                        var act = action.Value;
+                        Dispatcher.BeginInvoke(async () =>
+                        {
+                            _floatingToolbar?.HideToolbar();
+                            await ClipboardFormatter.TransformSelectionInDiscordAsync(
+                                discordHwnd,
+                                text => DiscordMarkdown.Apply(text, act),
+                                SettingsService.Current.RestoreClipboard);
+                        });
+                        return (IntPtr)1;
+                    }
+                }
+            }
+        }
+
+        return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
+    }
+
+    private void OpenStudio(string? prefillText = null)
+    {
+        if (_studioWindow == null) return;
+        if (!string.IsNullOrEmpty(prefillText))
+        {
+            _studioWindow.LoadText(prefillText);
+        }
+        if (!_studioWindow.IsVisible)
+            _studioWindow.Show();
+        if (_studioWindow.WindowState == WindowState.Minimized)
+            _studioWindow.WindowState = WindowState.Normal;
+        _studioWindow.Activate();
+    }
+
+    private void ExitApp()
+    {
+        if (_mouseHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_mouseHook);
+        if (_keyboardHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_keyboardHook);
+
+        if (_trayIcon != null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+        }
+
+        if (_studioWindow != null)
+        {
+            _studioWindow.AllowClose = true;
+            _studioWindow.Close();
+        }
+
+        _floatingToolbar?.Close();
+        _showWindowEvent?.Dispose();
+        _instanceMutex?.ReleaseMutex();
+        _instanceMutex?.Dispose();
+        Shutdown();
+    }
+}

@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#18191D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Discord Text Studio — Mobile & Web</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg-base: #18191D;
+      --bg-panel: #232428;
+      --bg-chat: #313338;
+      --bg-input: #1A1B1E;
+      --bg-btn: #2B2D31;
+      --bg-btn-hover: #383A40;
+      --border-soft: rgba(255, 255, 255, 0.1);
+      --blurple: #5865F2;
+      --blurple-hover: #4752C4;
+      --teal: #2AA198;
+      --text-main: #DBDEE1;
+      --text-muted: #949BA4;
+      --danger: #F23F43;
+      --warn: #F0B232;
+      --ok: #57F287;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(88, 101, 242, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(42, 161, 152, 0.1), transparent 45%),
+                  var(--bg-base);
+      color: var(--text-main);
+      min-height: 100dvh;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(35, 36, 40, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--blurple), var(--teal));
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .brand-title { font-size: 16px; font-weight: 700; color: #fff; margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.18);
+      border: 1px solid rgba(88, 101, 242, 0.45);
+      color: #C9CDFB;
+      white-space: nowrap;
+    }
+
+    /* Layout */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .grid > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    @media (min-width: 860px) {
+      .grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: rgba(35, 36, 40, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--blurple);
+      color: #fff;
+    }
+
+    /* Tool pills */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .pill-row.scrollable-mobile {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .pill-row.scrollable-mobile::-webkit-scrollbar { display: none; }
+    }
+
+    .btn {
+      background: var(--bg-btn);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 11px;
+      min-height: 36px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:hover { background: var(--bg-btn-hover); border-color: rgba(88, 101, 242, 0.5); }
+    .btn:active { transform: scale(0.96); }
+    .btn.warn { color: #F2994A; }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--blurple), var(--blurple-hover));
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ANSI Swatches */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .swatch-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-right: 2px; }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .swatch:active { transform: scale(0.9); }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-main);
+      background: var(--bg-input);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+
+    /* Editor */
+    .editor-wrap { position: relative; margin-top: 6px; }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: var(--bg-input);
+      color: #F2F3F5;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--blurple); }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    input[type="text"], select {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+      min-height: 36px;
+    }
+    input[type="text"] { flex: 1 1 150px; }
+
+    /* Live Preview */
+    .preview-card {
+      background: var(--bg-chat);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .preview-head {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blurple), var(--teal));
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .msg-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .msg-user { font-weight: 600; color: #fff; font-size: 14.5px; }
+    .msg-time { font-size: 11.5px; color: var(--text-muted); }
+    .msg-body { font-size: 14.5px; line-height: 1.45; word-break: break-word; }
+
+    /* Discord Markdown Preview Elements */
+    .ds-h1 { font-size: 22px; font-weight: 700; color: #fff; margin: 4px 0; }
+    .ds-h2 { font-size: 18px; font-weight: 700; color: #fff; margin: 4px 0; }
+    .ds-h3 { font-size: 15.5px; font-weight: 700; color: #fff; margin: 3px 0; }
+    .ds-subtext { font-size: 12px; color: var(--text-muted); }
+    .ds-quote {
+      border-left: 3px solid #4E5058;
+      padding-left: 10px;
+      margin: 2px 0;
+    }
+    .ds-code-inline {
+      background: #1E1F22;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+    }
+    .ds-code-block {
+      background: #1E1F22;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin: 4px 0;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    .ds-spoiler {
+      background: #1E1F22;
+      color: #949BA4;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .ds-spoiler.revealed { background: rgba(255,255,255,0.1); color: var(--text-main); }
+    .ds-ts {
+      background: #3E424E;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .ds-link { color: #00A8FC; text-decoration: underline; }
+
+    /* Sticky Bottom Action Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(24, 25, 29, 0.92);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-soft);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .bottom-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .char-counter { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    .char-counter.warn { color: var(--warn); }
+    .char-counter.danger { color: var(--danger); }
+
+    @media (max-width: 480px) {
+      .bottom-bar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+      .char-counter { font-size: 11px; }
+      .bottom-inner .btn { padding: 7px 9px; font-size: 12px; min-height: 34px; }
+      .hide-xs { display: none; }
+    }
+
+    .hidden { display: none !important; }
+    .hint { font-size: 11.5px; color: var(--text-muted); margin: 4px 0 8px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <h1 class="brand-title">Discord Text Studio</h1>
+          <p class="brand-sub">Оформление текста для мобильного и ПК Discord</p>
+        </div>
+      </div>
+      <span class="badge">PWA / Mobile</span>
+    </header>
+
+    <div class="grid">
+      <!-- Editor Column -->
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="format" role="tab" aria-selected="true">✏ Формат</button>
+          <button class="tab-btn" data-tab="ansi" role="tab" aria-selected="false">🎨 ANSI &amp; Время</button>
+          <button class="tab-btn" data-tab="fonts" role="tab" aria-selected="false">Aa Шрифты</button>
+          <button class="tab-btn" data-tab="templates" role="tab" aria-selected="false">📑 Шаблоны</button>
+        </div>
+
+        <!-- Tab: Format -->
+        <div id="tab-format" class="tab-panel">
+          <div class="pill-row scrollable-mobile">
+            <button class="btn" data-fmt="Bold"><b>B</b></button>
+            <button class="btn" data-fmt="Italic"><i>I</i></button>
+            <button class="btn" data-fmt="BoldItalic"><b><i>BI</i></b></button>
+            <button class="btn" data-fmt="Underline"><u>U</u></button>
+            <button class="btn" data-fmt="Strikethrough"><s>S</s></button>
+            <button class="btn" data-fmt="Spoiler">|| Спойлер ||</button>
+            <button class="btn" data-fmt="InlineCode">`Код`</button>
+            <button class="btn" data-fmt="CodeBlock">``` Блок</button>
+            <button class="btn" data-fmt="DiffBlock">± Diff</button>
+            <button class="btn" data-fmt="Quote">&gt; Цитата</button>
+            <button class="btn" data-fmt="BlockQuote">&gt;&gt;&gt; Блок</button>
+            <button class="btn" data-fmt="Heading1">H1</button>
+            <button class="btn" data-fmt="Heading2">H2</button>
+            <button class="btn" data-fmt="Heading3">H3</button>
+            <button class="btn" data-fmt="Subtext">-# Мелкий</button>
+            <button class="btn" data-fmt="BulletList">• Список</button>
+            <button class="btn" data-fmt="NumberedList">1. Список</button>
+            <button class="btn" data-fmt="MaskedLink">🔗 Ссылка</button>
+            <button class="btn" data-fmt="FrameBox">╔ Рамка ╗</button>
+            <button class="btn warn" data-fmt="ClearFormatting">Tx Сброс</button>
+          </div>
+        </div>
+
+        <!-- Tab: ANSI & Timestamps -->
+        <div id="tab-ansi" class="tab-panel hidden">
+          <div class="swatch-row">
+            <span class="swatch-label">Цвет:</span>
+            <button class="swatch" style="background:#DC322F" data-ansi-fg="31" title="Красный"></button>
+            <button class="swatch" style="background:#859900" data-ansi-fg="32" title="Зелёный"></button>
+            <button class="swatch" style="background:#B58900" data-ansi-fg="33" title="Жёлтый"></button>
+            <button class="swatch" style="background:#268BD2" data-ansi-fg="34" title="Синий"></button>
+            <button class="swatch" style="background:#D33682" data-ansi-fg="35" title="Розовый"></button>
+            <button class="swatch" style="background:#2AA198" data-ansi-fg="36" title="Бирюзовый"></button>
+            <button class="swatch" style="background:#FFFFFF" data-ansi-fg="37" title="Белый"></button>
+            <button class="swatch" style="background:#4F545C" data-ansi-fg="30" title="Серый"></button>
+            <label class="toggle-pill"><input type="checkbox" id="ansiBold" checked /> Жирный</label>
+          </div>
+          <div class="swatch-row">
+            <span class="swatch-label">Фон:</span>
+            <button class="swatch" style="background:#002B36" data-ansi-bg="40" title="Тёмно-синий фон"></button>
+            <button class="swatch" style="background:#CB4B16" data-ansi-bg="41" title="Оранжевый фон"></button>
+            <button class="swatch" style="background:#586E75" data-ansi-bg="42" title="Серо-синий фон"></button>
+            <button class="swatch" style="background:#6C71C4" data-ansi-bg="45" title="Индиго фон"></button>
+            <button class="swatch" style="background:#FDF6E3" data-ansi-bg="47" title="Светлый фон"></button>
+          </div>
+          <div class="pill-row">
+            <button class="btn" data-ts="0">🕒 Сейчас</button>
+            <button class="btn" data-ts="60">+1 ч</button>
+            <button class="btn" data-ts="180">+3 ч</button>
+            <button class="btn" data-ts="1440">+1 д</button>
+            <select id="tsStyle" aria-label="Формат времени">
+              <option value="R">Относительно (R)</option>
+              <option value="f">Дата и время (f)</option>
+              <option value="t">Только время (t)</option>
+              <option value="D">Только дата (D)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tab: Unicode Fonts & Dividers -->
+        <div id="tab-fonts" class="tab-panel hidden">
+          <div class="pill-row">
+            <button class="btn" data-unicode="SmallCaps">ᴀʙᴄ SmallCaps</button>
+            <button class="btn" data-unicode="SerifBold">𝐀𝐛𝐜 Serif</button>
+            <button class="btn" data-unicode="SerifItalic">𝐴𝑏𝑐 Italic</button>
+            <button class="btn" data-unicode="Monospace">𝙰𝚋𝚌 Mono</button>
+            <button class="btn" data-unicode="Circled">Ⓐⓑⓒ Кружки</button>
+            <button class="btn" data-unicode="WideBrackets">【 Скобки 】</button>
+            <button class="btn" data-unicode="JapaneseBrackets">『 Уголки 』</button>
+            <button class="btn" data-insert="\n✦ ────── • ────── ✦\n">✦ Разделитель</button>
+            <button class="btn" data-insert="\n▬▬ι══════════════ﺤ\n">▬▬ Линия</button>
+          </div>
+        </div>
+
+        <!-- Tab: Built-in & Custom Templates -->
+        <div id="tab-templates" class="tab-panel hidden">
+          <div class="pill-row">
+            <button class="btn" data-preset="announcement">📢 Объявление</button>
+            <button class="btn" data-preset="rules">📜 Правила</button>
+            <button class="btn" data-preset="changelog">🛠 Патч-ноут</button>
+            <button class="btn" data-preset="recruit">👥 Набор</button>
+            <button class="btn" data-preset="event">🎉 Ивент</button>
+          </div>
+          <p class="hint">Создай свой шаблон (используй <code>{text}</code>, чтобы оборачивать длинный текст в макет, и <code>{date}</code> для даты):</p>
+          <div class="input-row">
+            <input type="text" id="tplName" placeholder="Название шаблона..." value="Мой пост" />
+            <button class="btn" id="btnSkeleton">✨ Макет с {text}</button>
+            <button class="btn primary" id="btnSaveTpl">💾 Сохранить</button>
+          </div>
+          <div id="customTemplatesList" class="pill-row"></div>
+        </div>
+
+        <div class="editor-wrap">
+          <textarea id="editor" placeholder="Введи или вставь текст здесь, выдели фрагмент и нажми кнопку оформления выше..."></textarea>
+        </div>
+      </section>
+
+      <!-- Preview Column -->
+      <section class="preview-card">
+        <div class="preview-head">Предпросмотр сообщения в Discord</div>
+        <div class="msg-row">
+          <div class="avatar">DS</div>
+          <div style="flex:1; min-width:0;">
+            <div class="msg-meta">
+              <span class="msg-user">Ты</span>
+              <span class="msg-time">Сегодня</span>
+            </div>
+            <div id="preview" class="msg-body"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <span id="charCount" class="char-counter">0 / 2000</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" id="btnClear">Очистить</button>
+        <button class="btn" id="btnShare" title="Поделиться">↗</button>
+        <button class="btn primary" id="btnCopy">📋 Копировать<span class="hide-xs"> для Discord</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const preview = document.getElementById('preview');
+    const charCount = document.getElementById('charCount');
+    const customListEl = document.getElementById('customTemplatesList');
+    const STORAGE_KEY = 'ds_studio_custom_templates_v1';
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    function replaceSelection(fn) {
+      const start = editor.selectionStart ?? 0;
+      const end = editor.selectionEnd ?? 0;
+      const val = editor.value;
+      const selected = val.slice(start, end);
+      const next = fn(selected);
+      editor.value = val.slice(0, start) + next + val.slice(end);
+      editor.focus();
+      editor.setSelectionRange(start, start + next.length);
+      render();
+    }
+
+    function insertAtCursor(text) {
+      const start = editor.selectionStart ?? editor.value.length;
+      const end = editor.selectionEnd ?? editor.value.length;
+      editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
+      editor.focus();
+      editor.setSelectionRange(start + text.length, start + text.length);
+      render();
+    }
+
+    function toggleWrap(input, prefix, suffix) {
+      if (!input) return `${prefix}текст${suffix}`;
+      const core = input.trim();
+      const lead = input.slice(0, input.length - input.trimStart().length);
+      const trail = input.slice(input.trimEnd().length);
+      if (core.startsWith(prefix) && core.endsWith(suffix) && core.length >= prefix.length + suffix.length) {
+        return lead + core.slice(prefix.length, core.length - suffix.length) + trail;
+      }
+      return lead + prefix + core + suffix + trail;
+    }
+
+    function toggleLinePrefix(input, prefix) {
+      if (!input) return prefix + 'текст';
+      const lines = input.split('\n');
+      const all = lines.every(l => !l.trim() || l.startsWith(prefix));
+      return lines.map(l => !l.trim() ? l : (all ? l.slice(prefix.length) : prefix + l)).join('\n');
+    }
+
+    function applyFormat(input, fmt) {
+      switch (fmt) {
+        case 'Bold': return toggleWrap(input, '**', '**');
+        case 'Italic': return toggleWrap(input, '*', '*');
+        case 'BoldItalic': return toggleWrap(input, '***', '***');
+        case 'Underline': return toggleWrap(input, '__', '__');
+        case 'Strikethrough': return toggleWrap(input, '~~', '~~');
+        case 'Spoiler': return toggleWrap(input, '||', '||');
+        case 'InlineCode': return input.includes('\n') ? `\`\`\`\n${input.trim()}\n\`\`\`` : toggleWrap(input, '`', '`');
+        case 'CodeBlock': return `\`\`\`\n${(input || 'код').trim()}\n\`\`\``;
+        case 'DiffBlock': {
+          const lines = (input || 'Добавлено\n- Удалено').split('\n').map(l => {
+            if (!l.trim()) return l;
+            return /^[+\-!#]/.test(l.trimStart()) ? l : '+ ' + l;
+          });
+          return `\`\`\`diff\n${lines.join('\n')}\n\`\`\``;
+        }
+        case 'Quote': return toggleLinePrefix(input, '> ');
+        case 'BlockQuote': return input.startsWith('>>> ') ? input.slice(4) : '>>> ' + (input || 'цитата');
+        case 'Heading1': return toggleLinePrefix(input, '# ');
+        case 'Heading2': return toggleLinePrefix(input, '## ');
+        case 'Heading3': return toggleLinePrefix(input, '### ');
+        case 'Subtext': return toggleLinePrefix(input, '-# ');
+        case 'BulletList': return toggleLinePrefix(input, '- ');
+        case 'NumberedList': {
+          const lines = (input || 'пункт').split('\n');
+          const allNum = lines.every(l => !l.trim() || /^\d+\.\s+/.test(l));
+          let n = 1;
+          return lines.map(l => !l.trim() ? l : (allNum ? l.replace(/^\d+\.\s+/, '') : `${n++}. ${l}`)).join('\n');
+        }
+        case 'MaskedLink': return `[${(input || 'текст').trim()}](https://)`;
+        case 'FrameBox': return `╭────── ✦ ──────╮\n**${(input || 'Заголовок').trim()}**\n╰────── ✦ ──────╯`;
+        case 'ClearFormatting': {
+          return input
+            .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, '$1')
+            .replace(/\u001b\[[0-9;]*m/g, '')
+            .replace(/(\*\*\*|\*\*|__|~~|\|\||`)/g, '')
+            .replace(/^(#{1,3}|-#|>>>|>|-|\d+\.)\s+/gm, '');
+        }
+        default: return input;
+      }
+    }
+
+    document.querySelectorAll('[data-fmt]').forEach(btn => {
+      btn.addEventListener('click', () => replaceSelection(sel => applyFormat(sel, btn.dataset.fmt)));
+    });
+
+    function isInsideAnsiBlock() {
+      const before = editor.value.slice(0, editor.selectionStart ?? 0);
+      const lastOpen = before.lastIndexOf('```ansi');
+      if (lastOpen < 0) return false;
+      return before.lastIndexOf('```') <= lastOpen;
+    }
+
+    function applyAnsi(fg, bg) {
+      const bold = document.getElementById('ansiBold').checked;
+      const inside = isInsideAnsiBlock();
+      replaceSelection(sel => {
+        const text = sel || 'цветной текст';
+        const codes = [];
+        if (bold) codes.push('1');
+        if (bg) codes.push(bg);
+        codes.push(fg);
+        const colored = `\u001b[${codes.join(';')}m${text}\u001b[0m`;
+        return inside ? colored : `\`\`\`ansi\n${colored}\n\`\`\``;
+      });
+    }
+
+    document.querySelectorAll('[data-ansi-fg]').forEach(btn => {
+      btn.addEventListener('click', () => applyAnsi(btn.dataset.ansiFg, null));
+    });
+    document.querySelectorAll('[data-ansi-bg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bg = btn.dataset.ansiBg;
+        applyAnsi(bg === '47' ? '30' : '37', bg);
+      });
+    });
+
+    document.querySelectorAll('[data-ts]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mins = parseInt(btn.dataset.ts, 10);
+        const style = document.getElementById('tsStyle').value;
+        const unix = Math.floor(Date.now() / 1000) + mins * 60;
+        insertAtCursor(`<t:${unix}:${style}>`);
+      });
+    });
+
+    const SMALL_CAPS = {
+      a:'ᴀ',b:'ʙ',c:'ᴄ',d:'ᴅ',e:'ᴇ',f:'ꜰ',g:'ɢ',h:'ʜ',i:'ɪ',j:'ᴊ',k:'ᴋ',l:'ʟ',m:'ᴍ',
+      n:'ɴ',o:'ᴏ',p:'ᴘ',q:'ǫ',r:'ʀ',s:'ꜱ',t:'ᴛ',u:'ᴜ',v:'ᴠ',w:'ᴡ',x:'x',y:'ʏ',z:'ᴢ',
+      а:'ᴀ',в:'ʙ',е:'ᴇ',к:'ᴋ',м:'ᴍ',н:'ʜ',о:'ᴏ',р:'ᴘ',с:'ᴄ',т:'ᴛ',у:'ʏ',х:'х'
+    };
+
+    function mapRanges(str, up, low, dig) {
+      return [...str].map(ch => {
+        const c = ch.charCodeAt(0);
+        if (c >= 65 && c <= 90) return String.fromCodePoint(up + c - 65);
+        if (c >= 97 && c <= 122) return String.fromCodePoint(low + c - 97);
+        if (dig && c >= 48 && c <= 57) {
+          return dig === 0x2460 ? (c === 48 ? '⓪' : String.fromCodePoint(0x2460 + c - 49)) : String.fromCodePoint(dig + c - 48);
+        }
+        return ch;
+      }).join('');
+    }
+
+    document.querySelectorAll('[data-unicode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.unicode;
+        replaceSelection(sel => {
+          const text = sel || 'Discord Style';
+          if (mode === 'WideBrackets') return `【 ${text.trim()} 】`;
+          if (mode === 'JapaneseBrackets') return `『 ${text.trim()} 』`;
+          if (mode === 'SmallCaps') return [...text].map(c => SMALL_CAPS[c.toLowerCase()] || c).join('');
+          if (mode === 'SerifBold') return mapRanges(text, 0x1D400, 0x1D41A, 0x1D7CE);
+          if (mode === 'SerifItalic') return mapRanges(text, 0x1D434, 0x1D44E, null);
+          if (mode === 'Monospace') return mapRanges(text, 0x1D670, 0x1D68A, 0x1D7F6);
+          if (mode === 'Circled') return mapRanges(text, 0x24B6, 0x24D0, 0x2460);
+          return text;
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => insertAtCursor(btn.dataset.insert.replace(/\\n/g, '\n')));
+    });
+
+    const PRESETS = {
+      announcement: "# 📢 Важное объявление\n> Краткая суть новости.\n\n**Что изменилось:**\n- Пункт 1\n- Пункт 2\n\n✦ ────── • ────── ✦\n-# Вопросы? Пишите в поддержку",
+      rules: "## 📜 Правила сервера\n1. **Уважение** — без оскорблений.\n2. **Без спама** — соблюдайте каналы.\n3. **Контент** — без нарушений.\n-# Незнание правил не освобождает от ответственности.",
+      changelog: "## 🛠 Обновление v1.0\n```diff\n+ Добавлен новый функционал\n~ Улучшена производительность\n- Исправлены ошибки\n```",
+      recruit: "# 👥 Набор в команду\nИщем активных участников!\n\n- Возраст `16+`\n- Онлайн от `2 часов` в день\n\n> Заявки принимаются в тикетах.",
+      event: `# 🎉 Ивент\nСтарт <t:${Math.floor(Date.now()/1000)+7200}:R>!\n\n╭────── ✦ ──────╮\n**Приз: Discord Nitro**\n╰────── ✦ ──────╯`
+    };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        editor.value = PRESETS[btn.dataset.preset] || '';
+        render();
+      });
+    });
+
+    // Custom templates
+    function loadTemplates() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    }
+    function saveTemplates(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderCustomTemplates() {
+      const list = loadTemplates();
+      customListEl.innerHTML = '';
+      list.forEach((tpl, idx) => {
+        const wrap = document.createElement('div');
+        wrap.style.display = 'inline-flex';
+        wrap.style.gap = '3px';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'btn';
+        applyBtn.textContent = `⭐ ${tpl.name}`;
+        applyBtn.addEventListener('click', () => {
+          const nowTs = `<t:${Math.floor(Date.now() / 1000)}:R>`;
+          if (tpl.content.includes('{text}')) {
+            const inner = editor.value.trim() || 'Твой текст';
+            editor.value = tpl.content.replaceAll('{text}', inner).replaceAll('{date}', nowTs);
+          } else {
+            editor.value = tpl.content.replaceAll('{date}', nowTs);
+          }
+          render();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn';
+        delBtn.style.color = '#F23F43';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          const updated = loadTemplates();
+          updated.splice(idx, 1);
+          saveTemplates(updated);
+          renderCustomTemplates();
+        });
+
+        wrap.append(applyBtn, delBtn);
+        customListEl.appendChild(wrap);
+      });
+    }
+
+    document.getElementById('btnSkeleton').addEventListener('click', () => {
+      editor.value = "╭────── ✦ ──────╮\n# Заголовок\n╰────── ✦ ──────╯\n\n{text}\n\n✦ ────── • ────── ✦\n-# Опубликовано {date}";
+      render();
+    });
+
+    document.getElementById('btnSaveTpl').addEventListener('click', () => {
+      const name = document.getElementById('tplName').value.trim();
+      const content = editor.value;
+      if (!name || !content.trim()) return;
+      const list = loadTemplates().filter(t => t.name.toLowerCase() !== name.toLowerCase());
+      list.push({ name, content });
+      saveTemplates(list);
+      renderCustomTemplates();
+    });
+
+    // Safe HTML preview renderer
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    const ANSI_FG = {30:'#4F545C',31:'#DC322F',32:'#859900',33:'#B58900',34:'#268BD2',35:'#D33682',36:'#2AA198',37:'#FFFFFF'};
+    const ANSI_BG = {40:'#002B36',41:'#CB4B16',42:'#586E75',43:'#657B83',44:'#839496',45:'#6C71C4',46:'#93A1A1',47:'#FDF6E3'};
+
+    function renderAnsi(codeText) {
+      const parts = codeText.split(/(\u001b\[[0-9;]*m)/);
+      let fg = null, bg = null, bold = false, under = false;
+      let html = '';
+      for (const p of parts) {
+        const m = p.match(/^\u001b\[([0-9;]*)m$/);
+        if (m) {
+          const codes = m[1].split(';').filter(Boolean).map(Number);
+          if (!codes.length) { fg = null; bg = null; bold = false; under = false; }
+          for (const c of codes) {
+            if (c === 0) { fg = null; bg = null; bold = false; under = false; }
+            else if (c === 1) bold = true;
+            else if (c === 4) under = true;
+            else if (c >= 30 && c <= 37) fg = ANSI_FG[c];
+            else if (c >= 40 && c <= 47) bg = ANSI_BG[c];
+          }
+        } else if (p) {
+          const styles = [];
+          if (fg) styles.push(`color:${fg}`);
+          if (bg) styles.push(`background:${bg};padding:0 2px;border-radius:3px`);
+          if (bold) styles.push('font-weight:700');
+          if (under) styles.push('text-decoration:underline');
+          html += styles.length ? `<span style="${styles.join(';')}">${esc(p)}</span>` : esc(p);
+        }
+      }
+      return html;
+    }
+
+    function renderInline(line) {
+      let s = esc(line);
+      s = s.replace(/`([^`]+)`/g, '<span class="ds-code-inline">$1</span>');
+      s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<b><i>$1</i></b>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      s = s.replace(/__([^_]+)__/g, '<u>$1</u>');
+      s = s.replace(/\*([^*]+)\*/g, '<i>$1</i>');
+      s = s.replace(/~~([^~]+)~~/g, '<s>$1</s>');
+      s = s.replace(/\|\|([^|]+)\|\|/g, '<span class="ds-spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
+      s = s.replace(/&lt;t:(\d+)(?::([tTdDfFR]))?&gt;/g, (_, unix, st) => {
+        const d = new Date(Number(unix) * 1000);
+        const txt = st === 't' ? d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+          : st === 'D' ? d.toLocaleDateString()
+          : d.toLocaleString();
+        return `<span class="ds-ts">${esc(txt)}</span>`;
+      });
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<span class="ds-link">$1</span>');
+      return s;
+    }
+
+    function render() {
+      const val = editor.value;
+      const len = val.length;
+      charCount.textContent = window.innerWidth < 500 ? `${len} / 2000` : `${len} / 2000 (Nitro: 4000)`;
+      charCount.className = 'char-counter' + (len > 4000 ? ' danger' : len > 2000 ? ' warn' : '');
+
+      if (!val) {
+        preview.innerHTML = '<span style="color:var(--text-muted);font-style:italic">Начни вводить текст слева — здесь появится точный предпросмотр сообщения в Discord...</span>';
+        return;
+      }
+
+      const lines = val.split('\n');
+      let out = '';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.trimStart().startsWith('```')) {
+          const lang = line.trimStart().slice(3).trim().toLowerCase();
+          const buf = [];
+          i++;
+          while (i < lines.length && !lines[i].trimStart().startsWith('```')) {
+            buf.push(lines[i]);
+            i++;
+          }
+          const code = buf.join('\n');
+          if (lang === 'ansi') {
+            out += `<div class="ds-code-block">${renderAnsi(code)}</div>`;
+          } else if (lang === 'diff') {
+            const diffHtml = buf.map(dl => {
+              const t = dl.trimStart();
+              const col = t.startsWith('+') ? '#859900' : t.startsWith('-') ? '#DC322F' : t.startsWith('!') ? '#B58900' : t.startsWith('#') ? '#949BA4' : '#DBDEE1';
+              return `<span style="color:${col}">${esc(dl)}</span>`;
+            }).join('\n');
+            out += `<div class="ds-code-block">${diffHtml}</div>`;
+          } else {
+            out += `<div class="ds-code-block">${esc(code)}</div>`;
+          }
+          continue;
+        }
+        if (line.startsWith('&gt;&gt;&gt; ') || line.startsWith('>>> ')) {
+          const rest = [line.slice(4), ...lines.slice(i + 1)].map(renderInline).join('<br/>');
+          out += `<div class="ds-quote">${rest}</div>`;
+          break;
+        }
+        if (line.startsWith('> ')) {
+          out += `<div class="ds-quote">${renderInline(line.slice(2))}</div>`;
+        } else if (line.startsWith('### ')) {
+          out += `<div class="ds-h3">${renderInline(line.slice(4))}</div>`;
+        } else if (line.startsWith('## ')) {
+          out += `<div class="ds-h2">${renderInline(line.slice(3))}</div>`;
+        } else if (line.startsWith('# ')) {
+          out += `<div class="ds-h1">${renderInline(line.slice(2))}</div>`;
+        } else if (line.startsWith('-# ')) {
+          out += `<div class="ds-subtext">${renderInline(line.slice(3))}</div>`;
+        } else if (line.startsWith('- ')) {
+          out += `<div>• ${renderInline(line.slice(2))}</div>`;
+        } else {
+          out += `<div>${line ? renderInline(line) : '&nbsp;'}</div>`;
+        }
+      }
+      preview.innerHTML = out;
+    }
+
+    editor.addEventListener('input', render);
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      editor.value = '';
+      render();
+    });
+
+    const btnCopy = document.getElementById('btnCopy');
+    btnCopy.addEventListener('click', async () => {
+      if (!editor.value) return;
+      try {
+        await navigator.clipboard.writeText(editor.value);
+        const origHtml = btnCopy.innerHTML;
+        btnCopy.textContent = '✅ Скопировано!';
+        setTimeout(() => btnCopy.innerHTML = origHtml, 1300);
+      } catch {
+        editor.select();
+        document.execCommand('copy');
+      }
+    });
+
+    document.getElementById('btnShare').addEventListener('click', async () => {
+      if (!editor.value) return;
+      if (navigator.share) {
+        try { await navigator.share({ text: editor.value }); } catch {}
+      } else {
+        btnCopy.click();
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderCustomTemplates();
+    render();
+  </script>
+</body>
+</html>

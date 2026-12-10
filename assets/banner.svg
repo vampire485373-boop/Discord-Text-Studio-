@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#131418"/>
+      <stop offset="55%" stop-color="#1E1F24"/>
+      <stop offset="100%" stop-color="#161822"/>
+    </linearGradient>
+    <radialGradient id="glowBlurple" cx="0.22" cy="0.28" r="0.48">
+      <stop offset="0%" stop-color="#5865F2" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#5865F2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTeal" cx="0.82" cy="0.72" r="0.45">
+      <stop offset="0%" stop-color="#2AA198" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#2AA198" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5865F2"/>
+      <stop offset="100%" stop-color="#2AA198"/>
+    </linearGradient>
+    <linearGradient id="pillBorder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5865F2" stop-opacity="0.8"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#2AA198" stop-opacity="0.7"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-15%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="420" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="420" rx="24" fill="url(#glowBlurple)"/>
+  <rect width="1200" height="420" rx="24" fill="url(#glowTeal)"/>
+
+  <!-- Subtle grid dots -->
+  <g fill="#FFFFFF" fill-opacity="0.045">
+    <circle cx="80" cy="70" r="1.5"/><circle cx="130" cy="70" r="1.5"/><circle cx="180" cy="70" r="1.5"/>
+    <circle cx="80" cy="120" r="1.5"/><circle cx="130" cy="120" r="1.5"/><circle cx="180" cy="120" r="1.5"/>
+    <circle cx="1020" cy="300" r="1.5"/><circle cx="1070" cy="300" r="1.5"/><circle cx="1120" cy="300" r="1.5"/>
+    <circle cx="1020" cy="350" r="1.5"/><circle cx="1070" cy="350" r="1.5"/><circle cx="1120" cy="350" r="1.5"/>
+  </g>
+
+  <!-- Left: Icon + Title + Subtitle + Badges -->
+  <g transform="translate(88, 92)">
+    <rect width="68" height="68" rx="18" fill="url(#accentGrad)" filter="url(#shadow)"/>
+    <text x="34" y="45" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="34" fill="#FFFFFF" font-weight="700">✦</text>
+
+    <text x="88" y="34" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="42" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">Discord Text Studio</text>
+    <text x="90" y="64" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18" fill="#B5BAC1">Мгновенное оформление текста прямо в Discord Desktop &amp; Mobile PWA</text>
+
+    <!-- Feature chips -->
+    <g transform="translate(0, 108)" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="600">
+      <rect width="176" height="34" rx="17" fill="#2B2D31" stroke="#5865F2" stroke-opacity="0.5"/>
+      <text x="88" y="22" text-anchor="middle" fill="#DBDEE1">⚡ Авто-панель в ДС</text>
+
+      <rect x="188" width="166" height="34" rx="17" fill="#2B2D31" stroke="#2AA198" stroke-opacity="0.5"/>
+      <text x="271" y="22" text-anchor="middle" fill="#DBDEE1">🎨 ANSI &amp; Diff цвета</text>
+
+      <rect x="366" width="170" height="34" rx="17" fill="#2B2D31" stroke="#FFFFFF" stroke-opacity="0.2"/>
+      <text x="451" y="22" text-anchor="middle" fill="#DBDEE1">📑 Свои шаблоны</text>
+
+      <rect x="548" width="152" height="34" rx="17" fill="#2B2D31" stroke="#FFFFFF" stroke-opacity="0.2"/>
+      <text x="624" y="22" text-anchor="middle" fill="#DBDEE1">📱 Mobile PWA</text>
+    </g>
+  </g>
+
+  <!-- Floating Pill Toolbar Mockup (Bottom) -->
+  <g transform="translate(88, 278)" filter="url(#shadow)">
+    <rect width="1024" height="66" rx="18" fill="#18191D" fill-opacity="0.96" stroke="url(#pillBorder)" stroke-width="1.5"/>
+
+    <!-- Buttons inside pill -->
+    <g transform="translate(18, 13)" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#DBDEE1">
+      <rect width="42" height="40" rx="9" fill="#2B2D31"/><text x="21" y="26" text-anchor="middle" font-weight="700">B</text>
+      <rect x="50" width="42" height="40" rx="9" fill="#2B2D31"/><text x="71" y="26" text-anchor="middle" font-style="italic" font-family="Georgia, serif">I</text>
+      <rect x="100" width="42" height="40" rx="9" fill="#2B2D31"/><text x="121" y="26" text-anchor="middle" text-decoration="underline">U</text>
+      <rect x="150" width="42" height="40" rx="9" fill="#2B2D31"/><text x="171" y="26" text-anchor="middle" text-decoration="line-through">S</text>
+
+      <rect x="206" y="8" width="1.5" height="24" fill="#FFFFFF" fill-opacity="0.16"/>
+
+      <rect x="220" width="60" height="40" rx="9" fill="#2B2D31"/><text x="250" y="25" text-anchor="middle" font-size="14" font-weight="600">|| ||</text>
+      <rect x="288" width="54" height="40" rx="9" fill="#2B2D31"/><text x="315" y="25" text-anchor="middle" font-size="14" font-family="Consolas, monospace">&lt;/&gt;</text>
+      <rect x="350" width="46" height="40" rx="9" fill="#2B2D31"/><text x="373" y="26" text-anchor="middle" fill="#57F287" font-weight="700">±</text>
+      <rect x="404" width="46" height="40" rx="9" fill="#2B2D31"/><text x="427" y="26" text-anchor="middle">H1</text>
+      <rect x="458" width="46" height="40" rx="9" fill="#2B2D31"/><text x="481" y="26" text-anchor="middle" fill="#949BA4">- #</text>
+
+      <rect x="518" y="8" width="1.5" height="24" fill="#FFFFFF" fill-opacity="0.16"/>
+
+      <!-- Color dots -->
+      <circle cx="546" cy="20" r="10" fill="#DC322F" stroke="#FFFFFF" stroke-opacity="0.4"/>
+      <circle cx="574" cy="20" r="10" fill="#859900" stroke="#FFFFFF" stroke-opacity="0.4"/>
+      <circle cx="602" cy="20" r="10" fill="#B58900" stroke="#FFFFFF" stroke-opacity="0.4"/>
+      <circle cx="630" cy="20" r="10" fill="#268BD2" stroke="#FFFFFF" stroke-opacity="0.4"/>
+      <circle cx="658" cy="20" r="10" fill="#D33682" stroke="#FFFFFF" stroke-opacity="0.4"/>
+      <circle cx="686" cy="20" r="10" fill="#2AA198" stroke="#FFFFFF" stroke-opacity="0.4"/>
+
+      <rect x="712" y="8" width="1.5" height="24" fill="#FFFFFF" fill-opacity="0.16"/>
+
+      <rect x="728" width="66" height="40" rx="9" fill="#2B2D31"/><text x="761" y="25" text-anchor="middle" fill="#00A8FC" font-weight="600" font-size="14">Aa</text>
+      <rect x="802" width="52" height="40" rx="9" fill="#2B2D31"/><text x="828" y="25" text-anchor="middle" font-size="16">🕒</text>
+
+      <rect x="866" width="122" height="40" rx="10" fill="url(#accentGrad)"/>
+      <text x="927" y="25" text-anchor="middle" fill="#FFFFFF" font-weight="700" font-size="14.5">✦ Студия</text>
+    </g>
+  </g>
+</svg>

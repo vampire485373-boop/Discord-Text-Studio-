@@ -1,0 +1,16 @@
+{
+  "name": "Discord Text Studio",
+  "short_name": "DS Studio",
+  "description": "Быстрое и красивое оформление текста для Discord: Markdown, ANSI-цвета, Diff, таймстампы, шрифты и свои шаблоны.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#18191D",
+  "theme_color": "#5865F2",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
