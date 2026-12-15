@@ -337,6 +337,9 @@ class FloatingOverlayService : Service() {
                 applyToDiscord { DiscordMarkdown.wrapAnsi(it, color, bold = true) }
             })
         }
+        row2.addView(makeChip("🌈", "ANSI Радуга") {
+            applyToDiscord { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.RAINBOW, byWord = false, bold = true) }
+        })
         val unicodeBtns = listOf(
             "ᴀʙᴄ" to UnicodeStyle.SMALL_CAPS,
             "𝐀𝐛𝐜" to UnicodeStyle.SERIF_BOLD,

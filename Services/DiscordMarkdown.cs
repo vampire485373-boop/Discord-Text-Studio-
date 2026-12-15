@@ -63,6 +63,14 @@ public enum AnsiBgColor
     White = 47
 }
 
+public enum AnsiRainbowPalette
+{
+    Rainbow,
+    Sunset,
+    Cyber,
+    Toxic
+}
+
 public static partial class DiscordMarkdown
 {
     public static string Apply(string input, FormatAction action, string? clipboardHint = null)
@@ -197,10 +205,10 @@ public static partial class DiscordMarkdown
         return sb.ToString();
     }
 
-    public static string WrapAnsi(string text, AnsiColor fg, AnsiBgColor bg = AnsiBgColor.None, bool bold = false, bool underline = false, bool wrapInCodeBlock = true)
+    private static string StripAnsiWrapper(string text, bool stripCodeBlock)
     {
         var cleanText = text;
-        if (wrapInCodeBlock)
+        if (stripCodeBlock)
         {
             var trimmed = cleanText.Trim();
             if (trimmed.StartsWith("```ansi", StringComparison.OrdinalIgnoreCase) && trimmed.EndsWith("```", StringComparison.Ordinal))
@@ -208,8 +216,12 @@ public static partial class DiscordMarkdown
                 cleanText = trimmed[7..^3].Trim('\r', '\n');
             }
         }
-        // Strip existing ANSI escape sequences so re-coloring replaces instead of nesting
-        cleanText = AnsiCodeRegex().Replace(cleanText, string.Empty);
+        return AnsiCodeRegex().Replace(cleanText, string.Empty);
+    }
+
+    public static string WrapAnsi(string text, AnsiColor fg, AnsiBgColor bg = AnsiBgColor.None, bool bold = false, bool underline = false, bool wrapInCodeBlock = true)
+    {
+        var cleanText = StripAnsiWrapper(text, wrapInCodeBlock);
 
         var codes = new List<string>();
         if (bold) codes.Add("1");
@@ -221,6 +233,75 @@ public static partial class DiscordMarkdown
         if (!wrapInCodeBlock) return colored;
 
         return $"```ansi\n{colored}\n```";
+    }
+
+    public static int[] GetRainbowPaletteCodes(AnsiRainbowPalette palette) => palette switch
+    {
+        AnsiRainbowPalette.Sunset => [31, 33, 35],
+        AnsiRainbowPalette.Cyber => [36, 34, 35],
+        AnsiRainbowPalette.Toxic => [32, 33, 36],
+        _ => [31, 33, 32, 36, 34, 35]
+    };
+
+    public static string WrapAnsiRainbow(
+        string text,
+        AnsiRainbowPalette palette = AnsiRainbowPalette.Rainbow,
+        bool byWord = false,
+        bool bold = true,
+        bool underline = false,
+        bool wrapInCodeBlock = true)
+    {
+        var cleanText = StripAnsiWrapper(text, wrapInCodeBlock);
+        if (string.IsNullOrWhiteSpace(cleanText))
+            cleanText = "Радужный текст";
+
+        var colors = GetRainbowPaletteCodes(palette);
+        var stylePrefix = (bold ? "1;" : "") + (underline ? "4;" : "");
+        var sb = new System.Text.StringBuilder(cleanText.Length * 8);
+        int colorIdx = 0;
+
+        if (byWord)
+        {
+            int i = 0;
+            while (i < cleanText.Length)
+            {
+                if (char.IsWhiteSpace(cleanText[i]))
+                {
+                    sb.Append(cleanText[i]);
+                    i++;
+                    continue;
+                }
+
+                int start = i;
+                while (i < cleanText.Length && !char.IsWhiteSpace(cleanText[i]))
+                    i++;
+
+                int code = colors[colorIdx % colors.Length];
+                sb.Append($"\u001b[{stylePrefix}{code}m");
+                sb.Append(cleanText, start, i - start);
+                colorIdx++;
+            }
+        }
+        else
+        {
+            foreach (var rune in cleanText.EnumerateRunes())
+            {
+                if (System.Text.Rune.IsWhiteSpace(rune))
+                {
+                    sb.Append(rune.ToString());
+                    continue;
+                }
+
+                int code = colors[colorIdx % colors.Length];
+                sb.Append($"\u001b[{stylePrefix}{code}m");
+                sb.Append(rune.ToString());
+                colorIdx++;
+            }
+        }
+
+        sb.Append("\u001b[0m");
+        var colored = sb.ToString();
+        return wrapInCodeBlock ? $"```ansi\n{colored}\n```" : colored;
     }
 
     public static string FormatTimestamp(DateTimeOffset dateTime, string style = "R")

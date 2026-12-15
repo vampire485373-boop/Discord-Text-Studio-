@@ -639,6 +639,30 @@
                                     <Button Style="{StaticResource ToolBtn}" Margin="8,0,0,0" Padding="10,4" Content="± Diff-блок (+/-)" Tag="DiffBlock" Click="OnFormatClick"/>
                                 </WrapPanel>
 
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <TextBlock Text="ANSI РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Радуга" Tag="Rainbow" Click="OnAnsiRainbowClick" ToolTip="Классический радужный перелив ANSI"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Закат" Tag="Sunset" Click="OnAnsiRainbowClick" ToolTip="Красный → Жёлтый → Розовый"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Кибер" Tag="Cyber" Click="OnAnsiRainbowClick" ToolTip="Бирюзовый → Синий → Розовый"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Токсик" Tag="Toxic" Click="OnAnsiRainbowClick" ToolTip="Зелёный → Жёлтый → Бирюзовый"/>
+                                    <CheckBox x:Name="AnsiRainbowByWordCheck" Style="{StaticResource DiscordToggle}" Content="По словам" Margin="6,0,0,0" ToolTip="Красить целыми словами вместо каждой буквы (экономит символы)"/>
+                                </WrapPanel>
+
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <TextBlock Text="GIF РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox x:Name="GifPaletteCombo" Style="{StaticResource DarkComboBox}" Width="112" SelectedIndex="0" FontSize="11.5" Margin="0,0,6,0">
+                                        <ComboBoxItem Content="Радуга" Tag="Rainbow"/>
+                                        <ComboBoxItem Content="Закат" Tag="Sunset"/>
+                                        <ComboBoxItem Content="Кибер" Tag="Cyber"/>
+                                        <ComboBoxItem Content="Токсик" Tag="Toxic"/>
+                                    </ComboBox>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Копировать GIF" Click="OnCopyRainbowGifClick" ToolTip="Сгенерировать анимированный GIF и скопировать в буфер для Ctrl+V в Discord"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Вставить GIF в ДС" Click="OnPasteRainbowGifClick" ToolTip="Сразу вставить анимированный GIF в окно Discord"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Сохранить .gif" Click="OnSaveRainbowGifClick"/>
+                                    <CheckBox x:Name="GifNeonCardCheck" Style="{StaticResource DiscordToggle}" Content="Неон-рамка" Margin="4,0,8,0"/>
+                                    <CheckBox x:Name="GifFastCheck" Style="{StaticResource DiscordToggle}" Content="Быстро"/>
+                                </WrapPanel>
+
                                 <WrapPanel VerticalAlignment="Center">
                                     <TextBlock Text="ТАЙМСТАМП" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="8,4" Content="Сейчас" Tag="0" Click="OnQuickTimestamp"/>

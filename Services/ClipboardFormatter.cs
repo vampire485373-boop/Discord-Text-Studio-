@@ -185,4 +185,50 @@ public static class ClipboardFormatter
         }
         return false;
     }
+
+    public static async Task<bool> TrySetClipboardFileAsync(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath))
+            return false;
+
+        var files = new System.Collections.Specialized.StringCollection { filePath };
+        for (int i = 0; i < 10; i++)
+        {
+            try
+            {
+                WpfClipboard.SetFileDropList(files);
+                return true;
+            }
+            catch
+            {
+                await Task.Delay(15);
+            }
+        }
+        return false;
+    }
+
+    public static async Task<bool> PasteFileIntoDiscordAsync(IntPtr discordHwnd, string filePath)
+    {
+        if (discordHwnd == IntPtr.Zero || string.IsNullOrWhiteSpace(filePath)) return false;
+        if (!await OpLock.WaitAsync(0)) return false;
+
+        try
+        {
+            if (!await TrySetClipboardFileAsync(filePath))
+                return false;
+
+            if (Win32.GetForegroundWindow() != discordHwnd)
+            {
+                Win32.SetForegroundWindow(discordHwnd);
+                await Task.Delay(80);
+            }
+
+            await Win32.SendCtrlKeyAsync(Win32.VK_V);
+            return true;
+        }
+        finally
+        {
+            OpLock.Release();
+        }
+    }
 }

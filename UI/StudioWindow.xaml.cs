@@ -501,6 +501,107 @@ public partial class StudioWindow : Window
         });
     }
 
+    private void OnAnsiRainbowClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AnsiRainbowPalette>(tag, out var palette)) return;
+
+        bool bold = AnsiBoldCheck.IsChecked == true;
+        bool underline = AnsiUnderlineCheck.IsChecked == true;
+        bool byWord = AnsiRainbowByWordCheck.IsChecked == true;
+        bool insideAnsiBlock = IsCursorInsideAnsiBlock();
+
+        ApplyToSelection(sel =>
+        {
+            var text = string.IsNullOrEmpty(sel) ? "радужный текст" : sel;
+            return DiscordMarkdown.WrapAnsiRainbow(text, palette, byWord: byWord, bold: bold, underline: underline, wrapInCodeBlock: !insideAnsiBlock);
+        });
+    }
+
+    private AnsiRainbowPalette GetSelectedGifPalette()
+    {
+        if (GifPaletteCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag
+            && Enum.TryParse<AnsiRainbowPalette>(tag, out var palette))
+            return palette;
+        return AnsiRainbowPalette.Rainbow;
+    }
+
+    private string BuildCurrentRainbowGifTempFile()
+    {
+        var text = string.IsNullOrWhiteSpace(EditorBox.SelectedText) ? EditorBox.Text : EditorBox.SelectedText;
+        return RainbowGifService.GenerateRainbowGifToTempFile(
+            text ?? string.Empty,
+            GetSelectedGifPalette(),
+            neonCard: GifNeonCardCheck.IsChecked == true,
+            fast: GifFastCheck.IsChecked == true);
+    }
+
+    private async void OnCopyRainbowGifClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = BuildCurrentRainbowGifTempFile();
+            if (await ClipboardFormatter.TrySetClipboardFileAsync(path))
+                _ = ShowToastAsync("GIF скопирован! Нажми Ctrl+V в Discord");
+            else
+                _ = ShowToastAsync("Не удалось скопировать GIF в буфер", isError: true);
+        }
+        catch (Exception ex)
+        {
+            _ = ShowToastAsync($"Ошибка GIF: {ex.Message}", isError: true);
+        }
+    }
+
+    private async void OnPasteRainbowGifClick(object sender, RoutedEventArgs e)
+    {
+        var hwnd = DiscordDetector.FindAnyDiscordWindow();
+        if (hwnd is null || hwnd.Value == IntPtr.Zero)
+        {
+            _ = ShowToastAsync("Окно Discord не найдено", isError: true);
+            return;
+        }
+
+        try
+        {
+            var path = BuildCurrentRainbowGifTempFile();
+            if (await ClipboardFormatter.PasteFileIntoDiscordAsync(hwnd.Value, path))
+                _ = ShowToastAsync("Анимированный GIF вставлен в Discord!");
+            else
+                _ = ShowToastAsync("Не удалось вставить GIF в Discord", isError: true);
+        }
+        catch (Exception ex)
+        {
+            _ = ShowToastAsync($"Ошибка GIF: {ex.Message}", isError: true);
+        }
+    }
+
+    private void OnSaveRainbowGifClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Сохранить анимированный GIF",
+            Filter = "GIF Image (*.gif)|*.gif",
+            FileName = $"rainbow_{DateTime.Now:yyyyMMdd_HHmm}.gif"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            var text = string.IsNullOrWhiteSpace(EditorBox.SelectedText) ? EditorBox.Text : EditorBox.SelectedText;
+            var bytes = RainbowGifService.RenderRainbowGifBytes(
+                text ?? string.Empty,
+                GetSelectedGifPalette(),
+                neonCard: GifNeonCardCheck.IsChecked == true,
+                fast: GifFastCheck.IsChecked == true);
+            System.IO.File.WriteAllBytes(dlg.FileName, bytes);
+            _ = ShowToastAsync("GIF сохранён!");
+        }
+        catch (Exception ex)
+        {
+            _ = ShowToastAsync($"Ошибка сохранения GIF: {ex.Message}", isError: true);
+        }
+    }
+
     private bool IsCursorInsideAnsiBlock()
     {
         int caret = EditorBox.SelectionStart;

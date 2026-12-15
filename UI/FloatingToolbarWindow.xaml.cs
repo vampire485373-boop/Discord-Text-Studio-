@@ -215,6 +215,15 @@ public partial class FloatingToolbarWindow : Window
             SettingsService.Current.RestoreClipboard);
     }
 
+    private async void OnAnsiRainbowClick(object sender, RoutedEventArgs e)
+    {
+        HideToolbar();
+        await ClipboardFormatter.TransformSelectionInDiscordAsync(
+            _targetDiscordHwnd,
+            text => DiscordMarkdown.WrapAnsiRainbow(string.IsNullOrEmpty(text) ? "радужный текст" : text, AnsiRainbowPalette.Rainbow, byWord: false, bold: true),
+            SettingsService.Current.RestoreClipboard);
+    }
+
     private async void OnUnicodeStyleClick(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string tag) return;

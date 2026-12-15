@@ -359,6 +359,26 @@
             <button class="swatch" style="background:#6C71C4" data-ansi-bg="45" title="Индиго фон"></button>
             <button class="swatch" style="background:#FDF6E3" data-ansi-bg="47" title="Светлый фон"></button>
           </div>
+          <div class="pill-row" style="margin-bottom:8px;">
+            <span class="swatch-label">Радуга:</span>
+            <button class="btn" data-ansi-rainbow="rainbow">🌈 Радуга</button>
+            <button class="btn" data-ansi-rainbow="sunset">🌅 Закат</button>
+            <button class="btn" data-ansi-rainbow="cyber">⚡ Кибер</button>
+            <button class="btn" data-ansi-rainbow="toxic">☢ Токсик</button>
+            <label class="toggle-pill"><input type="checkbox" id="ansiRainbowByWord" /> По словам</label>
+          </div>
+          <div class="pill-row" style="margin-bottom:8px;">
+            <span class="swatch-label">GIF:</span>
+            <select id="gifPalette" aria-label="Палитра GIF">
+              <option value="rainbow">Радуга</option>
+              <option value="sunset">Закат</option>
+              <option value="cyber">Кибер</option>
+              <option value="toxic">Токсик</option>
+            </select>
+            <label class="toggle-pill"><input type="checkbox" id="gifNeonCard" /> Неон-рамка</label>
+            <button class="btn" id="btnGifDownload">🎞 Скачать GIF</button>
+            <button class="btn" id="btnGifShare">📤 Поделиться GIF</button>
+          </div>
           <div class="pill-row">
             <button class="btn" data-ts="0">🕒 Сейчас</button>
             <button class="btn" data-ts="60">+1 ч</button>
@@ -749,6 +769,266 @@
         const bg = btn.dataset.ansiBg;
         applyAnsi(bg === '47' ? '30' : '37', bg);
       });
+    });
+
+    const ANSI_RAINBOW_PALETTES = {
+      rainbow: [31, 33, 32, 36, 34, 35],
+      sunset:  [31, 33, 35],
+      cyber:   [36, 34, 35],
+      toxic:   [32, 33, 36]
+    };
+
+    function applyAnsiRainbow(paletteKey) {
+      const bold = document.getElementById('ansiBold').checked;
+      const byWord = document.getElementById('ansiRainbowByWord').checked;
+      const inside = isInsideAnsiBlock();
+      const colors = ANSI_RAINBOW_PALETTES[paletteKey] || ANSI_RAINBOW_PALETTES.rainbow;
+      const prefix = bold ? '1;' : '';
+
+      replaceSelection(sel => {
+        let clean = (sel || 'радужный текст');
+        if (!inside && /^```ansi/i.test(clean.trim()) && clean.trim().endsWith('```')) {
+          clean = clean.trim().slice(7, -3).replace(/^\r?\n|\r?\n$/g, '');
+        }
+        clean = clean.replace(/\u001b\[[0-9;]*m/g, '');
+        let idx = 0;
+        let out = '';
+
+        if (byWord) {
+          const parts = clean.split(/(\s+)/);
+          for (const part of parts) {
+            if (!part || /^\s+$/.test(part)) {
+              out += part;
+            } else {
+              out += `\u001b[${prefix}${colors[idx % colors.length]}m${part}`;
+              idx++;
+            }
+          }
+        } else {
+          for (const ch of clean) {
+            if (/\s/.test(ch)) {
+              out += ch;
+            } else {
+              out += `\u001b[${prefix}${colors[idx % colors.length]}m${ch}`;
+              idx++;
+            }
+          }
+        }
+        out += '\u001b[0m';
+        return inside ? out : `\`\`\`ansi\n${out}\n\`\`\``;
+      });
+    }
+
+    document.querySelectorAll('[data-ansi-rainbow]').forEach(btn => {
+      btn.addEventListener('click', () => applyAnsiRainbow(btn.dataset.ansiRainbow));
+    });
+
+    const GIF_PALETTES = {
+      rainbow: ['#FF4B4B', '#FFB833', '#4ADE80', '#22D3EE', '#60A5FA', '#E879F9'],
+      sunset:  ['#FF4D4D', '#FFA62B', '#FF5EB3', '#A855F7'],
+      cyber:   ['#00F5D4', '#3B82F6', '#EC4899', '#8B5CF6'],
+      toxic:   ['#22C55E', '#EAB308', '#06B6D4', '#4ADE80']
+    };
+
+    function encodeGif89a(framesRgba, width, height, delayCs) {
+      const out = [];
+      const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+      const pushU16 = v => { out.push(v & 0xFF, (v >> 8) & 0xFF); };
+
+      // Global palette: 6x6x6 RGB cube (0..215) + 40 grays/padding (216..255)
+      const gct = new Uint8Array(256 * 3);
+      let p = 0;
+      for (let r = 0; r < 6; r++)
+        for (let g = 0; g < 6; g++)
+          for (let b = 0; b < 6; b++) {
+            gct[p++] = Math.round(r * 51);
+            gct[p++] = Math.round(g * 51);
+            gct[p++] = Math.round(b * 51);
+          }
+      for (let i = 0; i < 40; i++) {
+        const v = Math.round((i / 39) * 255);
+        gct[p++] = v; gct[p++] = v; gct[p++] = v;
+      }
+
+      pushStr('GIF89a');
+      pushU16(width);
+      pushU16(height);
+      out.push(0xF7, 0x00, 0x00); // GCT flag + 8-bit color
+      for (let i = 0; i < gct.length; i++) out.push(gct[i]);
+
+      // NETSCAPE2.0 infinite loop
+      out.push(0x21, 0xFF, 0x0B);
+      pushStr('NETSCAPE2.0');
+      out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+      function lzwEncode(indices) {
+        const minCodeSize = 8;
+        const clearCode = 256;
+        const eoiCode = 257;
+        let codeSize = 9;
+        let nextCode = 258;
+        let dict = new Map();
+        const bytes = [];
+        let bitBuf = 0, bitCnt = 0;
+
+        const writeCode = code => {
+          bitBuf |= (code << bitCnt);
+          bitCnt += codeSize;
+          while (bitCnt >= 8) {
+            bytes.push(bitBuf & 0xFF);
+            bitBuf >>= 8;
+            bitCnt -= 8;
+          }
+        };
+
+        writeCode(clearCode);
+        let prefix = indices[0];
+        for (let i = 1; i < indices.length; i++) {
+          const k = indices[i];
+          const key = (prefix << 8) | k;
+          if (dict.has(key)) {
+            prefix = dict.get(key);
+          } else {
+            writeCode(prefix);
+            if (nextCode < 4096) {
+              dict.set(key, nextCode++);
+              if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+            } else {
+              writeCode(clearCode);
+              dict = new Map();
+              codeSize = 9;
+              nextCode = 258;
+            }
+            prefix = k;
+          }
+        }
+        writeCode(prefix);
+        writeCode(eoiCode);
+        if (bitCnt > 0) bytes.push(bitBuf & 0xFF);
+        return { minCodeSize, bytes };
+      }
+
+      for (const rgba of framesRgba) {
+        out.push(0x21, 0xF9, 0x04, 0x04);
+        pushU16(delayCs);
+        out.push(0x00, 0x00);
+
+        out.push(0x2C);
+        pushU16(0); pushU16(0);
+        pushU16(width); pushU16(height);
+        out.push(0x00);
+
+        const idx = new Uint8Array(width * height);
+        for (let i = 0, j = 0; i < idx.length; i++, j += 4) {
+          const r = rgba[j], g = rgba[j + 1], b = rgba[j + 2];
+          if (Math.abs(r - g) < 8 && Math.abs(g - b) < 8) {
+            idx[i] = 216 + Math.round((r / 255) * 39);
+          } else {
+            idx[i] = Math.round(r / 51) * 36 + Math.round(g / 51) * 6 + Math.round(b / 51);
+          }
+        }
+
+        const { minCodeSize, bytes } = lzwEncode(idx);
+        out.push(minCodeSize);
+        for (let off = 0; off < bytes.length; off += 255) {
+          const chunkLen = Math.min(255, bytes.length - off);
+          out.push(chunkLen);
+          for (let k = 0; k < chunkLen; k++) out.push(bytes[off + k]);
+        }
+        out.push(0x00);
+      }
+
+      out.push(0x3B);
+      return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+    }
+
+    function buildRainbowGifBlob() {
+      let text = (editor.value.slice(editor.selectionStart, editor.selectionEnd) || editor.value || 'Discord Text Studio')
+        .replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').replace(/\u001b\[[0-9;]*m/g, '').trim();
+      if (!text) text = 'Discord Text Studio';
+
+      const paletteKey = document.getElementById('gifPalette').value;
+      const neonCard = document.getElementById('gifNeonCard').checked;
+      const colors = GIF_PALETTES[paletteKey] || GIF_PALETTES.rainbow;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const font = '700 28px "Segoe UI", system-ui, sans-serif';
+      ctx.font = font;
+
+      const lines = text.split(/\r?\n/).slice(0, 6);
+      const maxW = Math.max(120, ...lines.map(l => ctx.measureText(l).width));
+      const width = Math.min(680, Math.ceil(maxW) + (neonCard ? 52 : 36));
+      const lineH = 36;
+      const height = Math.max(60, lines.length * lineH + (neonCard ? 34 : 24));
+      canvas.width = width;
+      canvas.height = height;
+
+      const frames = [];
+      const frameCount = 20;
+      for (let f = 0; f < frameCount; f++) {
+        const phase = f / frameCount;
+        ctx.fillStyle = '#313338';
+        ctx.fillRect(0, 0, width, height);
+
+        const grad = ctx.createLinearGradient(-width + phase * width * 2, 0, width * 2 + phase * width * 2, 0);
+        const total = colors.length * 3;
+        for (let i = 0; i <= total; i++) {
+          grad.addColorStop(i / total, colors[i % colors.length]);
+        }
+
+        if (neonCard) {
+          ctx.fillStyle = '#14161D';
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(3, 3, width - 6, height - 6, 12);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.font = font;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = grad;
+        const startY = height / 2 - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((line, idx) => ctx.fillText(line, width / 2, startY + idx * lineH));
+
+        frames.push(ctx.getImageData(0, 0, width, height).data);
+      }
+
+      return encodeGif89a(frames, width, height, 5);
+    }
+
+    document.getElementById('btnGifDownload').addEventListener('click', () => {
+      const blob = buildRainbowGifBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rainbow_${Date.now()}.gif`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('Радужный GIF скачан!');
+    });
+
+    document.getElementById('btnGifShare').addEventListener('click', async () => {
+      const blob = buildRainbowGifBlob();
+      const file = new File([blob], 'rainbow_text.gif', { type: 'image/gif' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Discord Rainbow GIF' });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rainbow_text.gif';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('Браузер не поддерживает отправку файла — GIF скачан');
     });
 
     document.querySelectorAll('[data-ts]').forEach(btn => {

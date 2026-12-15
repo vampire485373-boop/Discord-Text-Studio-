@@ -344,6 +344,11 @@ class MainActivity : AppCompatActivity() {
         chipRow.addView(makeEditorChip("🔴 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.RED, true) } })
         chipRow.addView(makeEditorChip("🟢 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.GREEN, true) } })
         chipRow.addView(makeEditorChip("🔵 ANSI") { applyEditorTransform { DiscordMarkdown.wrapAnsi(it, AnsiColor.BLUE, true) } })
+        chipRow.addView(makeEditorChip("🌈 Радуга") { applyEditorTransform { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.RAINBOW, byWord = false, bold = true) } })
+        chipRow.addView(makeEditorChip("🌈 По словам") { applyEditorTransform { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.RAINBOW, byWord = true, bold = true) } })
+        chipRow.addView(makeEditorChip("🌅 Закат") { applyEditorTransform { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.SUNSET, byWord = false, bold = true) } })
+        chipRow.addView(makeEditorChip("⚡ Кибер") { applyEditorTransform { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.CYBER, byWord = false, bold = true) } })
+        chipRow.addView(makeEditorChip("☢ Токсик") { applyEditorTransform { DiscordMarkdown.wrapAnsiRainbow(it, DiscordMarkdown.AnsiRainbowPalette.TOXIC, byWord = false, bold = true) } })
         chipRow.addView(makeEditorChip("ᴀʙᴄ") { applyEditorTransform { DiscordMarkdown.applyUnicodeStyle(it, UnicodeStyle.SMALL_CAPS) } })
         chipRow.addView(makeEditorChip("🕒") {
             val ts = DiscordMarkdown.formatTimestamp(0, "R")

@@ -52,6 +52,67 @@ object DiscordMarkdown {
         return "```ansi\n\u001B[${codeStr}m$core\u001B[0m\n```"
     }
 
+    enum class AnsiRainbowPalette(val codes: IntArray) {
+        RAINBOW(intArrayOf(31, 33, 32, 36, 34, 35)),
+        SUNSET(intArrayOf(31, 33, 35)),
+        CYBER(intArrayOf(36, 34, 35)),
+        TOXIC(intArrayOf(32, 33, 36))
+    }
+
+    fun wrapAnsiRainbow(
+        text: String,
+        palette: AnsiRainbowPalette = AnsiRainbowPalette.RAINBOW,
+        byWord: Boolean = false,
+        bold: Boolean = true
+    ): String {
+        var clean = text
+        val trimmed = clean.trim()
+        if (trimmed.startsWith("```ansi", ignoreCase = true) && trimmed.endsWith("```")) {
+            clean = trimmed.substring(7, trimmed.length - 3).trim('\r', '\n')
+        }
+        clean = Regex("\u001B\\[[0-9;]*m").replace(clean, "")
+        val core = clean.ifBlank { "радужный текст" }
+        val colors = palette.codes
+        val prefix = if (bold) "1;" else ""
+        val sb = StringBuilder(core.length * 8)
+        var colorIdx = 0
+
+        if (byWord) {
+            var i = 0
+            while (i < core.length) {
+                if (core[i].isWhitespace()) {
+                    sb.append(core[i])
+                    i++
+                    continue
+                }
+                val start = i
+                while (i < core.length && !core[i].isWhitespace()) i++
+                val code = colors[colorIdx % colors.size]
+                sb.append("\u001B[").append(prefix).append(code).append('m')
+                sb.append(core, start, i)
+                colorIdx++
+            }
+        } else {
+            var i = 0
+            while (i < core.length) {
+                val cp = core.codePointAt(i)
+                val chLen = Character.charCount(cp)
+                if (Character.isWhitespace(cp)) {
+                    sb.append(core, i, i + chLen)
+                } else {
+                    val code = colors[colorIdx % colors.size]
+                    sb.append("\u001B[").append(prefix).append(code).append('m')
+                    sb.append(core, i, i + chLen)
+                    colorIdx++
+                }
+                i += chLen
+            }
+        }
+
+        sb.append("\u001B[0m")
+        return "```ansi\n$sb\n```"
+    }
+
     fun formatTimestamp(offsetMinutes: Long = 0, style: String = "R"): String {
         val unix = System.currentTimeMillis() / 1000L + offsetMinutes * 60L
         return "<t:$unix:$style>"

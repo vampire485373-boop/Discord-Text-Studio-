@@ -269,6 +269,20 @@
                 <Button Style="{StaticResource ColorDot}" Background="#002B36" Tag="FireflyDarkBlue" Click="OnAnsiBgClick" ToolTip="Тёмно-синий фон + белый текст"/>
                 <Button Style="{StaticResource ColorDot}" Background="#CB4B16" Tag="Orange" Click="OnAnsiBgClick" ToolTip="Оранжевый фон + белый текст"/>
                 <Button Style="{StaticResource ColorDot}" Background="#6C71C4" Tag="Indigo" Click="OnAnsiBgClick" ToolTip="Индиго фон + белый текст"/>
+                <Rectangle Width="1" Height="16" Fill="#2AFFFFFF" Margin="6,0"/>
+                <Button Style="{StaticResource PillBtn}" Tag="Rainbow" Click="OnAnsiRainbowClick" ToolTip="ANSI-радуга (перелив по буквам)" Margin="0">
+                    <TextBlock Text="Радуга" FontSize="11" FontWeight="SemiBold">
+                        <TextBlock.Foreground>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF5555" Offset="0"/>
+                                <GradientStop Color="#FACC15" Offset="0.25"/>
+                                <GradientStop Color="#4ADE80" Offset="0.5"/>
+                                <GradientStop Color="#38BDF8" Offset="0.75"/>
+                                <GradientStop Color="#E879F9" Offset="1"/>
+                            </LinearGradientBrush>
+                        </TextBlock.Foreground>
+                    </TextBlock>
+                </Button>
             </StackPanel>
         </Border>
 
