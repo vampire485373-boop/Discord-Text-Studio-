@@ -400,6 +400,45 @@ class MainActivity : AppCompatActivity() {
             else Toast.makeText(this, "Текст скопирован! Открой Discord", Toast.LENGTH_SHORT).show()
         })
         editorCard.addView(actionRow)
+
+        editorCard.addView(Button(this).apply {
+            text = "🎞 Поделиться радужным GIF в Discord"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#2AA198")); cornerRadius = dp(10).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply { topMargin = dp(8) }
+            setOnClickListener {
+                val txt = editorInput.text.toString()
+                Thread {
+                    try {
+                        val gifFile = RainbowGifGenerator.generateToShareFile(this@MainActivity, txt)
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${packageName}.fileprovider",
+                            gifFile
+                        )
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/gif"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            setPackage("com.discord")
+                        }
+                        runOnUiThread {
+                            try {
+                                startActivity(shareIntent)
+                            } catch (_: Exception) {
+                                shareIntent.setPackage(null)
+                                startActivity(Intent.createChooser(shareIntent, "Отправить радужный GIF"))
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread {
+                            Toast.makeText(this@MainActivity, "Ошибка GIF: ${e.message}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }.start()
+            }
+        })
         col.addView(editorCard)
 
         // Live Discord Preview Card

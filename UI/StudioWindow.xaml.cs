@@ -41,6 +41,9 @@ public partial class StudioWindow : Window
     private string _embedColorHex = "#5865F2";
     private string? _lastRenderedText;
     private CancellationTokenSource? _toastCts;
+    private readonly DispatcherTimer _gifAnimTimer;
+    private List<BitmapFrame>? _gifPreviewFrames;
+    private int _gifFrameIndex;
 
     public StudioWindow(Action shutdownApp)
     {
@@ -60,8 +63,17 @@ public partial class StudioWindow : Window
 
         ApplyProfileToPreview();
         RefreshCustomTemplates();
+        RefreshHistoryCombo();
         UpdateDiscordStatus();
         UpdatePreview();
+
+        _gifAnimTimer = new DispatcherTimer();
+        _gifAnimTimer.Tick += (_, _) =>
+        {
+            if (_gifPreviewFrames == null || _gifPreviewFrames.Count == 0 || !IsVisible) return;
+            _gifFrameIndex = (_gifFrameIndex + 1) % _gifPreviewFrames.Count;
+            PreviewGifImage.Source = _gifPreviewFrames[_gifFrameIndex];
+        };
 
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.0) };
         _statusTimer.Tick += (_, _) =>
@@ -81,6 +93,7 @@ public partial class StudioWindow : Window
             {
                 _statusTimer.Stop();
                 _previewDebounceTimer.Stop();
+                StopAndClearGifPreview();
                 PreviewRichBox.Document = new System.Windows.Documents.FlowDocument();
                 _lastRenderedText = null;
                 DiscordTextStudio.Native.Win32.TrimWorkingSet();
@@ -93,6 +106,7 @@ public partial class StudioWindow : Window
         AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
         RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
         AutoStartCheck.IsChecked = SettingsService.Current.AutoStartWithWindows;
+        StartInTrayCheck.IsChecked = SettingsService.Current.StartMinimizedToTray;
 
         ProfileNameBox.Text = SettingsService.Current.ProfileName;
         BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
@@ -113,6 +127,7 @@ public partial class StudioWindow : Window
         }
         _statusTimer.Stop();
         _previewDebounceTimer.Stop();
+        StopAndClearGifPreview();
         _toastCts?.Cancel();
         base.OnClosing(e);
     }
@@ -214,6 +229,7 @@ public partial class StudioWindow : Window
         if (!IsLoaded) return;
         SettingsService.Current.AutoPopupOnSelection = AutoPopupCheck.IsChecked == true;
         SettingsService.Current.RestoreClipboard = RestoreClipCheck.IsChecked == true;
+        SettingsService.Current.StartMinimizedToTray = StartInTrayCheck.IsChecked == true;
         SettingsService.Save();
     }
 
@@ -550,12 +566,72 @@ public partial class StudioWindow : Window
         bool underline = AnsiUnderlineCheck.IsChecked == true;
         bool byWord = AnsiRainbowByWordCheck.IsChecked == true;
         bool insideAnsiBlock = IsCursorInsideAnsiBlock();
+        bool autoSwitchedToWord = false;
 
         ApplyToSelection(sel =>
         {
             var text = string.IsNullOrEmpty(sel) ? "радужный текст" : sel;
+            if (!byWord)
+            {
+                int nonWs = text.Count(c => !char.IsWhiteSpace(c));
+                if (nonWs > 150)
+                {
+                    byWord = true;
+                    autoSwitchedToWord = true;
+                }
+            }
             return DiscordMarkdown.WrapAnsiRainbow(text, palette, byWord: byWord, bold: bold, underline: underline, wrapInCodeBlock: !insideAnsiBlock);
         });
+
+        if (autoSwitchedToWord)
+        {
+            _ = ShowToastAsync("Текст >150 симв. — включён режим «По словам» для лимита 2000");
+        }
+    }
+
+    private void OnPreviewRainbowGifClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var text = string.IsNullOrWhiteSpace(EditorBox.SelectedText) ? EditorBox.Text : EditorBox.SelectedText;
+            bool fast = GifFastCheck.IsChecked == true;
+            var bytes = RainbowGifService.RenderRainbowGifBytes(
+                text ?? string.Empty,
+                GetSelectedGifPalette(),
+                neonCard: GifNeonCardCheck.IsChecked == true,
+                fast: fast);
+            ShowGifPreview(bytes, fast ? 40 : 50);
+            _ = ShowToastAsync("Предпросмотр GIF обновлён");
+        }
+        catch (Exception ex)
+        {
+            _ = ShowToastAsync($"Ошибка превью GIF: {ex.Message}", isError: true);
+        }
+    }
+
+    private void OnCloseGifPreviewClick(object sender, RoutedEventArgs e) => StopAndClearGifPreview();
+
+    private void ShowGifPreview(byte[] gifBytes, int intervalMs)
+    {
+        StopAndClearGifPreview();
+        using var ms = new MemoryStream(gifBytes);
+        var decoder = new GifBitmapDecoder(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        if (decoder.Frames.Count == 0) return;
+
+        _gifPreviewFrames = decoder.Frames.ToList();
+        _gifFrameIndex = 0;
+        PreviewGifImage.Source = _gifPreviewFrames[0];
+        PreviewGifCard.Visibility = Visibility.Visible;
+        _gifAnimTimer.Interval = TimeSpan.FromMilliseconds(intervalMs);
+        _gifAnimTimer.Start();
+    }
+
+    private void StopAndClearGifPreview()
+    {
+        _gifAnimTimer?.Stop();
+        PreviewGifCard.Visibility = Visibility.Collapsed;
+        PreviewGifImage.Source = null;
+        _gifPreviewFrames = null;
     }
 
     private AnsiRainbowPalette GetSelectedGifPalette()
@@ -770,6 +846,28 @@ public partial class StudioWindow : Window
         }
     }
 
+    private void RefreshHistoryCombo()
+    {
+        HistoryCombo.Items.Clear();
+        foreach (var item in SettingsService.Current.RecentHistory)
+        {
+            var oneLine = item.Replace("\r", " ").Replace("\n", " ");
+            var label = oneLine.Length > 48 ? oneLine[..48] + "…" : oneLine;
+            HistoryCombo.Items.Add(new ComboBoxItem { Content = label, Tag = item });
+        }
+        if (HistoryCombo.Items.Count > 0)
+            HistoryCombo.SelectedIndex = 0;
+    }
+
+    private void OnLoadHistoryClick(object sender, RoutedEventArgs e)
+    {
+        if (HistoryCombo.SelectedItem is ComboBoxItem item && item.Tag is string text)
+        {
+            LoadText(text);
+            _ = ShowToastAsync("Восстановлено из истории");
+        }
+    }
+
     private void RefreshCustomTemplates()
     {
         CustomTemplatesPanel.Children.Clear();
@@ -947,6 +1045,8 @@ public partial class StudioWindow : Window
     private async void OnCopyClick(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(EditorBox.Text)) return;
+        SettingsService.AddHistory(EditorBox.Text);
+        RefreshHistoryCombo();
         await ClipboardFormatter.TrySetClipboardTextAsync(EditorBox.Text);
         _ = ShowToastAsync("Скопировано в буфер");
     }
@@ -955,6 +1055,9 @@ public partial class StudioWindow : Window
     {
         var text = EditorBox.Text;
         if (string.IsNullOrEmpty(text)) return;
+
+        SettingsService.AddHistory(text);
+        RefreshHistoryCombo();
 
         var hwnd = DiscordDetector.FindAnyDiscordWindow();
         if (hwnd == null)

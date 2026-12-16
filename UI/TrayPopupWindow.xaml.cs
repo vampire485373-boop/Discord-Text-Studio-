@@ -4,8 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using DiscordTextStudio.Native;
 using DiscordTextStudio.Services;
-using WinForms = System.Windows.Forms;
 using WpfColor = System.Windows.Media.Color;
 
 namespace DiscordTextStudio.UI;
@@ -52,7 +52,7 @@ public partial class TrayPopupWindow : Window
         double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
         double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
 
-        var work = WinForms.Screen.FromPoint(new System.Drawing.Point(screenX, screenY)).WorkingArea;
+        var work = Win32.GetWorkingAreaFromPoint(screenX, screenY);
         double workLeft = work.Left / scaleX;
         double workTop = work.Top / scaleY;
         double workRight = work.Right / scaleX;

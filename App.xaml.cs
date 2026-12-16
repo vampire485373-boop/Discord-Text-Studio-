@@ -1,11 +1,15 @@
 using System.Diagnostics;
-using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using DiscordTextStudio.Native;
 using DiscordTextStudio.Services;
 using DiscordTextStudio.UI;
-using WinForms = System.Windows.Forms;
+using WpfColor = System.Windows.Media.Color;
+using WpfPoint = System.Windows.Point;
+using WpfBrushes = System.Windows.Media.Brushes;
+using WpfPen = System.Windows.Media.Pen;
 
 namespace DiscordTextStudio;
 
@@ -13,8 +17,7 @@ public partial class App : System.Windows.Application
 {
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showWindowEvent;
-    private WinForms.NotifyIcon? _trayIcon;
-    private IntPtr _trayIconHandle = IntPtr.Zero;
+    private Win32TrayIcon? _trayIcon;
     private TrayPopupWindow? _trayPopup;
     private StudioWindow? _studioWindow;
     private FloatingToolbarWindow? _floatingToolbar;
@@ -63,13 +66,12 @@ public partial class App : System.Windows.Application
         SetupTrayIcon();
         InstallHooks();
 
-        _trayIcon?.ShowBalloonTip(
-            3500,
+        _trayIcon?.ShowBalloon(
             $"Discord Text Studio v{UpdateService.CurrentVersionString}",
-            "Выдели любой текст в Discord мышкой — панель оформления появится сама.",
-            WinForms.ToolTipIcon.Info);
+            "Выдели любой текст в Discord мышкой — панель оформления появится сама.");
 
-        bool startInTray = e.Args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
+        bool startInTray = e.Args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase))
+                           || SettingsService.Current.StartMinimizedToTray;
         if (!startInTray)
         {
             OpenStudio();
@@ -88,42 +90,31 @@ public partial class App : System.Windows.Application
         var res = await UpdateService.CheckForUpdatesAsync();
         if (res.IsSuccess && res.UpdateAvailable)
         {
-            _trayIcon?.ShowBalloonTip(
-                5000,
+            _trayIcon?.ShowBalloon(
                 $"Доступно обновление v{res.LatestVersion}!",
-                "Открой Студию или меню в трее → «Проверить обновления», чтобы обновиться по воздуху.",
-                WinForms.ToolTipIcon.Info);
+                "Открой Студию или меню в трее → «Проверить обновления», чтобы обновиться по воздуху.");
         }
     }
 
     private void SetupTrayIcon()
     {
-        var customIcon = CreateCustomTrayIcon(out _trayIconHandle);
-
-        _trayIcon = new WinForms.NotifyIcon
+        IntPtr hIcon = CreateCustomTrayIconHandle();
+        _trayIcon = new Win32TrayIcon(hIcon, $"Discord Text Studio v{UpdateService.CurrentVersionString} (Alt+D в Discord)");
+        _trayIcon.TrayClicked += isRight =>
         {
-            Icon = customIcon,
-            Visible = true,
-            Text = $"Discord Text Studio v{UpdateService.CurrentVersionString} (Alt+D в Discord)"
-        };
-        _trayIcon.MouseUp += (_, args) =>
-        {
-            if (args.Button is WinForms.MouseButtons.Right or WinForms.MouseButtons.Left)
+            Dispatcher.BeginInvoke(() =>
             {
-                Dispatcher.BeginInvoke(() =>
+                if (_trayPopup == null) return;
+                if (_trayPopup.IsVisible && !isRight)
                 {
-                    if (_trayPopup == null) return;
-                    if (_trayPopup.IsVisible && args.Button == WinForms.MouseButtons.Left)
-                    {
-                        _trayPopup.Hide();
-                        return;
-                    }
-                    Win32.GetCursorPos(out var pt);
-                    _trayPopup.ShowAtCursor(pt.X, pt.Y);
-                });
-            }
+                    _trayPopup.Hide();
+                    return;
+                }
+                Win32.GetCursorPos(out var pt);
+                _trayPopup.ShowAtCursor(pt.X, pt.Y);
+            });
         };
-        _trayIcon.DoubleClick += (_, _) =>
+        _trayIcon.TrayDoubleClicked += () =>
         {
             Dispatcher.BeginInvoke(() =>
             {
@@ -133,53 +124,45 @@ public partial class App : System.Windows.Application
         };
     }
 
-    private static Icon CreateCustomTrayIcon(out IntPtr hIcon)
+    private static IntPtr CreateCustomTrayIconHandle()
     {
-        using var bmp = new Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(bmp))
+        const int size = 32;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
         {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            g.Clear(Color.Transparent);
+            var bgGrad = new LinearGradientBrush(
+                WpfColor.FromRgb(0x58, 0x65, 0xF2),
+                WpfColor.FromRgb(0x2A, 0xA1, 0x98),
+                45.0);
+            bgGrad.Freeze();
 
-            using var path = new System.Drawing.Drawing2D.GraphicsPath();
-            int r = 9;
-            var rect = new Rectangle(1, 1, 30, 30);
-            path.AddArc(rect.X, rect.Y, r * 2, r * 2, 180, 90);
-            path.AddArc(rect.Right - r * 2, rect.Y, r * 2, r * 2, 270, 90);
-            path.AddArc(rect.Right - r * 2, rect.Bottom - r * 2, r * 2, r * 2, 0, 90);
-            path.AddArc(rect.X, rect.Bottom - r * 2, r * 2, r * 2, 90, 90);
-            path.CloseFigure();
+            var borderPen = new WpfPen(new SolidColorBrush(WpfColor.FromArgb(110, 255, 255, 255)), 1.2);
+            borderPen.Freeze();
 
-            using var grad = new System.Drawing.Drawing2D.LinearGradientBrush(
-                rect,
-                Color.FromArgb(255, 88, 101, 242),
-                Color.FromArgb(255, 42, 161, 152),
-                45f);
-            g.FillPath(grad, path);
+            dc.DrawRoundedRectangle(bgGrad, borderPen, new Rect(1, 1, 30, 30), 8, 8);
 
-            using var border = new Pen(Color.FromArgb(95, 255, 255, 255), 1.2f);
-            g.DrawPath(border, path);
-
-            // 4-point sparkle in center
-            using var star = new System.Drawing.Drawing2D.GraphicsPath();
-            float cx = 16f, cy = 16f, outer = 9.5f, inner = 2.8f;
-            PointF[] pts =
-            [
-                new(cx, cy - outer),
-                new(cx + inner, cy - inner),
-                new(cx + outer, cy),
-                new(cx + inner, cy + inner),
-                new(cx, cy + outer),
-                new(cx - inner, cy + inner),
-                new(cx - outer, cy),
-                new(cx - inner, cy - inner)
-            ];
-            star.AddPolygon(pts);
-            g.FillPath(Brushes.White, star);
+            var geo = new StreamGeometry();
+            using (var ctx = geo.Open())
+            {
+                const double cx = 16, cy = 16, outer = 9.5, inner = 2.8;
+                ctx.BeginFigure(new WpfPoint(cx, cy - outer), true, true);
+                ctx.LineTo(new WpfPoint(cx + inner, cy - inner), true, false);
+                ctx.LineTo(new WpfPoint(cx + outer, cy), true, false);
+                ctx.LineTo(new WpfPoint(cx + inner, cy + inner), true, false);
+                ctx.LineTo(new WpfPoint(cx, cy + outer), true, false);
+                ctx.LineTo(new WpfPoint(cx - inner, cy + inner), true, false);
+                ctx.LineTo(new WpfPoint(cx - outer, cy), true, false);
+                ctx.LineTo(new WpfPoint(cx - inner, cy - inner), true, false);
+            }
+            geo.Freeze();
+            dc.DrawGeometry(WpfBrushes.White, null, geo);
         }
 
-        hIcon = bmp.GetHicon();
-        return Icon.FromHandle(hIcon);
+        var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(visual);
+        byte[] bgra = new byte[size * size * 4];
+        rtb.CopyPixels(bgra, size * 4, 0);
+        return Win32.CreateIconFromBgra(bgra, size, size);
     }
 
     private void InstallHooks()
@@ -444,17 +427,7 @@ public partial class App : System.Windows.Application
         if (_mouseHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_mouseHook);
         if (_keyboardHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_keyboardHook);
 
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = false;
-            _trayIcon.Dispose();
-        }
-        if (_trayIconHandle != IntPtr.Zero)
-        {
-            Win32.DestroyIcon(_trayIconHandle);
-            _trayIconHandle = IntPtr.Zero;
-        }
-
+        _trayIcon?.Dispose();
         _trayPopup?.Close();
 
         if (_studioWindow != null)

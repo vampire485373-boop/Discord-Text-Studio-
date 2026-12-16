@@ -183,6 +183,97 @@ internal static class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 
+    public const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    public static RECT GetWorkingAreaFromPoint(int x, int y)
+    {
+        IntPtr hMon = MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST);
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (hMon != IntPtr.Zero && GetMonitorInfo(hMon, ref mi))
+        {
+            return mi.rcWork;
+        }
+        return new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1040 };
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ICONINFO
+    {
+        public bool fIcon;
+        public int xHotspot;
+        public int yHotspot;
+        public IntPtr hbmMask;
+        public IntPtr hbmColor;
+    }
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateBitmap(int nWidth, int nHeight, uint cPlanes, uint cBitsPerPel, IntPtr lpvBits);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteObject(IntPtr hObject);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CreateIconIndirect(ref ICONINFO piconinfo);
+
+    public static IntPtr CreateIconFromBgra(byte[] bgra, int width, int height)
+    {
+        IntPtr hColor = IntPtr.Zero;
+        IntPtr hMask = IntPtr.Zero;
+        try
+        {
+            var handle = GCHandle.Alloc(bgra, GCHandleType.Pinned);
+            try
+            {
+                hColor = CreateBitmap(width, height, 1, 32, handle.AddrOfPinnedObject());
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            byte[] maskBytes = new byte[((width + 15) / 16) * 2 * height];
+            var maskHandle = GCHandle.Alloc(maskBytes, GCHandleType.Pinned);
+            try
+            {
+                hMask = CreateBitmap(width, height, 1, 1, maskHandle.AddrOfPinnedObject());
+            }
+            finally
+            {
+                maskHandle.Free();
+            }
+
+            var ii = new ICONINFO
+            {
+                fIcon = true,
+                hbmColor = hColor,
+                hbmMask = hMask
+            };
+            return CreateIconIndirect(ref ii);
+        }
+        finally
+        {
+            if (hColor != IntPtr.Zero) DeleteObject(hColor);
+            if (hMask != IntPtr.Zero) DeleteObject(hMask);
+        }
+    }
+
     private static INPUT MakeKey(ushort vk, bool keyUp) => new()
     {
         type = INPUT_KEYBOARD,

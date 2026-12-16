@@ -4,8 +4,8 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using DiscordTextStudio.Native;
 using DiscordTextStudio.Services;
-using WinForms = System.Windows.Forms;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfSize = System.Windows.Size;
 
@@ -67,6 +67,7 @@ public partial class FloatingToolbarWindow : Window
         _targetDiscordHwnd = discordHwnd;
         AnsiBar.Visibility = Visibility.Collapsed;
         StyleBar.Visibility = Visibility.Collapsed;
+        TemplateBar.Visibility = Visibility.Collapsed;
 
         var dpi = VisualTreeHelper.GetDpi(this);
         double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
@@ -81,7 +82,7 @@ public partial class FloatingToolbarWindow : Window
         double width = DesiredSize.Width > 0 ? DesiredSize.Width : 640;
         double height = DesiredSize.Height > 0 ? DesiredSize.Height : 60;
 
-        var screen = WinForms.Screen.FromPoint(new System.Drawing.Point((int)screenX, (int)screenY)).WorkingArea;
+        var screen = Win32.GetWorkingAreaFromPoint((int)screenX, (int)screenY);
         double workLeft = screen.Left / scaleX;
         double workTop = screen.Top / scaleY;
         double workRight = screen.Right / scaleX;
@@ -113,6 +114,7 @@ public partial class FloatingToolbarWindow : Window
         _idleTimer.Stop();
         AnsiBar.Visibility = Visibility.Collapsed;
         StyleBar.Visibility = Visibility.Collapsed;
+        TemplateBar.Visibility = Visibility.Collapsed;
         Hide();
     }
 
@@ -145,7 +147,7 @@ public partial class FloatingToolbarWindow : Window
         var dpi = VisualTreeHelper.GetDpi(this);
         double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
         double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
-        var screen = WinForms.Screen.FromPoint(new System.Drawing.Point((int)(Left * scaleX), (int)(Top * scaleY))).WorkingArea;
+        var screen = Win32.GetWorkingAreaFromPoint((int)(Left * scaleX), (int)(Top * scaleY));
         double workBottom = screen.Bottom / scaleY;
         if (Top + ActualHeight > workBottom - 6)
         {
@@ -168,6 +170,7 @@ public partial class FloatingToolbarWindow : Window
     private void OnToggleAnsiBar(object sender, RoutedEventArgs e)
     {
         StyleBar.Visibility = Visibility.Collapsed;
+        TemplateBar.Visibility = Visibility.Collapsed;
         bool open = AnsiBar.Visibility != Visibility.Visible;
         AnsiBar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) AnimateSubBar(AnsiBar, AnsiBarSlide);
@@ -177,10 +180,68 @@ public partial class FloatingToolbarWindow : Window
     private void OnToggleStyleBar(object sender, RoutedEventArgs e)
     {
         AnsiBar.Visibility = Visibility.Collapsed;
+        TemplateBar.Visibility = Visibility.Collapsed;
         bool open = StyleBar.Visibility != Visibility.Visible;
         StyleBar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) AnimateSubBar(StyleBar, StyleBarSlide);
         ReclampVertical();
+    }
+
+    private void OnToggleTemplateBar(object sender, RoutedEventArgs e)
+    {
+        AnsiBar.Visibility = Visibility.Collapsed;
+        StyleBar.Visibility = Visibility.Collapsed;
+        bool open = TemplateBar.Visibility != Visibility.Visible;
+        if (open)
+        {
+            PopulateTemplateBar();
+            TemplateBar.Visibility = Visibility.Visible;
+            AnimateSubBar(TemplateBar, TemplateBarSlide);
+        }
+        else
+        {
+            TemplateBar.Visibility = Visibility.Collapsed;
+        }
+        ReclampVertical();
+    }
+
+    private void PopulateTemplateBar()
+    {
+        TemplateBarItems.Children.Clear();
+        var templates = SettingsService.Current.CustomTemplates;
+        if (templates.Count == 0)
+        {
+            TemplateBarItems.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = "Нет своих шаблонов (создай в Студии)",
+                Foreground = System.Windows.Media.Brushes.Gray,
+                FontSize = 11,
+                Margin = new Thickness(4, 2, 4, 2)
+            });
+            return;
+        }
+
+        var style = (Style)FindResource("PillBtn");
+        foreach (var tpl in templates.Take(8))
+        {
+            var captured = tpl;
+            var btn = new System.Windows.Controls.Button
+            {
+                Style = style,
+                Content = captured.Name,
+                FontSize = 11,
+                ToolTip = "Обернуть выделенный текст в шаблон"
+            };
+            btn.Click += async (_, _) =>
+            {
+                HideToolbar();
+                await ClipboardFormatter.TransformSelectionInDiscordAsync(
+                    _targetDiscordHwnd,
+                    text => DiscordMarkdown.ApplyTemplate(captured.Content, string.IsNullOrEmpty(text) ? "текст" : text),
+                    SettingsService.Current.RestoreClipboard);
+            };
+            TemplateBarItems.Children.Add(btn);
+        }
     }
 
     private static void AnimateSubBar(UIElement bar, TranslateTransform slide)
@@ -220,8 +281,28 @@ public partial class FloatingToolbarWindow : Window
         HideToolbar();
         await ClipboardFormatter.TransformSelectionInDiscordAsync(
             _targetDiscordHwnd,
-            text => DiscordMarkdown.WrapAnsiRainbow(string.IsNullOrEmpty(text) ? "радужный текст" : text, AnsiRainbowPalette.Rainbow, byWord: false, bold: true),
+            text =>
+            {
+                var clean = string.IsNullOrEmpty(text) ? "радужный текст" : text;
+                bool byWord = clean.Count(c => !char.IsWhiteSpace(c)) > 150;
+                return DiscordMarkdown.WrapAnsiRainbow(clean, AnsiRainbowPalette.Rainbow, byWord: byWord, bold: true);
+            },
             SettingsService.Current.RestoreClipboard);
+    }
+
+    private async void OnRainbowGifClick(object sender, RoutedEventArgs e)
+    {
+        var hwnd = _targetDiscordHwnd;
+        HideToolbar();
+        string captured = await ClipboardFormatter.CaptureSelectionFromDiscordAsync(
+            hwnd,
+            SettingsService.Current.RestoreClipboard);
+        var path = RainbowGifService.GenerateRainbowGifToTempFile(
+            string.IsNullOrWhiteSpace(captured) ? "Discord Text Studio" : captured,
+            AnsiRainbowPalette.Rainbow,
+            neonCard: false,
+            fast: false);
+        await ClipboardFormatter.PasteFileIntoDiscordAsync(hwnd, path);
     }
 
     private async void OnUnicodeStyleClick(object sender, RoutedEventArgs e)

@@ -17,6 +17,7 @@ public sealed class AppSettings
     public bool RestoreClipboard { get; set; } = true;
     public bool EnableGlobalHotkeys { get; set; } = true;
     public bool AutoStartWithWindows { get; set; } = false;
+    public bool StartMinimizedToTray { get; set; } = false;
 
     // Preview profile customization
     public string ProfileName { get; set; } = "Ты";
@@ -25,6 +26,7 @@ public sealed class AppSettings
     public bool ShowBotBadge { get; set; } = false;
 
     public List<UserTemplate> CustomTemplates { get; set; } = [];
+    public List<string> RecentHistory { get; set; } = [];
 }
 
 public static class SettingsService
@@ -123,6 +125,21 @@ public static class SettingsService
     {
         Current.CustomTemplates.RemoveAll(
             t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        Save();
+    }
+
+    public static void AddHistory(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var trimmed = text.Trim();
+        if (trimmed.Length > 4000) return;
+
+        Current.RecentHistory.RemoveAll(h => string.Equals(h, trimmed, StringComparison.Ordinal));
+        Current.RecentHistory.Insert(0, trimmed);
+        if (Current.RecentHistory.Count > 10)
+        {
+            Current.RecentHistory.RemoveRange(10, Current.RecentHistory.Count - 10);
+        }
         Save();
     }
 

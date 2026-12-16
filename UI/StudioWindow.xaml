@@ -666,6 +666,7 @@
                                         <ComboBoxItem Content="Кибер" Tag="Cyber"/>
                                         <ComboBoxItem Content="Токсик" Tag="Toxic"/>
                                     </ComboBox>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Превью GIF" Click="OnPreviewRainbowGifClick" ToolTip="Посмотреть анимацию GIF прямо в окне предпросмотра"/>
                                     <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Копировать GIF" Click="OnCopyRainbowGifClick" ToolTip="Скопировать GIF для Ctrl+V в Discord"/>
                                     <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Вставить в ДС" Click="OnPasteRainbowGifClick" ToolTip="Сразу вставить анимированный GIF в окно Discord"/>
                                     <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Сохранить .gif" Click="OnSaveRainbowGifClick"/>
@@ -732,6 +733,16 @@
                                 </Grid>
 
                                 <WrapPanel x:Name="CustomTemplatesPanel"/>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="ИСТОРИЯ" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="HistoryCombo" Grid.Column="1" Style="{StaticResource DarkComboBox}" FontSize="11.5" ToolTip="Последние 10 скопированных/вставленных текстов"/>
+                                    <Button Grid.Column="2" Style="{StaticResource ToolBtn}" Margin="6,0,0,0" Padding="9,4" Content="Загрузить" Click="OnLoadHistoryClick"/>
+                                </Grid>
                             </StackPanel>
                         </Border>
 
@@ -822,7 +833,8 @@
                                 <WrapPanel Margin="0,0,0,8">
                                     <CheckBox x:Name="AutoPopupCheck" Style="{StaticResource DiscordToggle}" Content="Авто-панель при выделении в ДС" Margin="0,0,16,6" Checked="OnSettingChanged" Unchecked="OnSettingChanged"/>
                                     <CheckBox x:Name="RestoreClipCheck" Style="{StaticResource DiscordToggle}" Content="Сохранять буфер обмена" Margin="0,0,16,6" Checked="OnSettingChanged" Unchecked="OnSettingChanged"/>
-                                    <CheckBox x:Name="AutoStartCheck" Style="{StaticResource DiscordToggle}" Content="Автозапуск с Windows" Margin="0,0,0,6" Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged"/>
+                                    <CheckBox x:Name="AutoStartCheck" Style="{StaticResource DiscordToggle}" Content="Автозапуск с Windows" Margin="0,0,16,6" Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged"/>
+                                    <CheckBox x:Name="StartInTrayCheck" Style="{StaticResource DiscordToggle}" Content="Запускать свёрнутым в трей" Margin="0,0,0,6" Checked="OnSettingChanged" Unchecked="OnSettingChanged"/>
                                 </WrapPanel>
                                 <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#949BA4" LineHeight="18">
                                     Хоткеи в Discord: <Run Text="Alt+D" FontWeight="Bold" Foreground="#5865F2"/> (панель у курсора)  •
@@ -934,6 +946,24 @@
                                                 <TextBlock x:Name="PreviewEmbedTitle" Text="Заголовок Embed" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" Margin="0,0,0,4"/>
                                                 <TextBlock x:Name="PreviewEmbedDesc" Text="" TextWrapping="Wrap" FontSize="13" Foreground="#DBDEE1"/>
                                                 <TextBlock x:Name="PreviewEmbedFooter" Text="Discord Text Studio" FontSize="11" Foreground="#949BA4" Margin="0,6,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Live Rainbow GIF Preview Card -->
+                                        <Border x:Name="PreviewGifCard"
+                                                Visibility="Collapsed"
+                                                Margin="0,8,0,0"
+                                                Background="#1E1F24"
+                                                BorderBrush="#335865F2"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="8">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="АНИМИРОВАННЫЙ GIF (ПРЕВЬЮ)" FontSize="9.5" FontWeight="Bold" Foreground="#949BA4" VerticalAlignment="Center"/>
+                                                    <Button HorizontalAlignment="Right" Style="{StaticResource ToolBtn}" Margin="0" Padding="6,2" Content="×" FontSize="12" Click="OnCloseGifPreviewClick" ToolTip="Закрыть превью GIF"/>
+                                                </Grid>
+                                                <Image x:Name="PreviewGifImage" Stretch="Uniform" MaxHeight="180" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
