@@ -1,0 +1,209 @@
+<Window x:Class="DiscordTextStudio.UI.TrayPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Width="276"
+        SizeToContent="Height"
+        Foreground="#E2E4E9"
+        FontFamily="Segoe UI"
+        Deactivated="OnDeactivated"
+        KeyDown="OnKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="TrayMenuItemBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D6D9DE"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#20FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#305865F2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TrayDangerBtn" TargetType="Button" BasedOn="{StaticResource TrayMenuItemBtn}">
+            <Setter Property="Foreground" Value="#F27474"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#28F23F43"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TraySwitch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#D6D9DE"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="row" Background="Transparent" CornerRadius="8" Padding="10,7">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Border x:Name="track" Grid.Column="1" Width="32" Height="18" CornerRadius="9" Background="#2B2E38" BorderBrush="#24FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                                    <Ellipse x:Name="knob" Width="12" Height="12" Fill="#949BA4" HorizontalAlignment="Left" Margin="2,0"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="row" Property="Background" Value="#14FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="#5865F2"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="#7A86FF"/>
+                                <Setter TargetName="knob" Property="Fill" Value="White"/>
+                                <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder"
+            Margin="10"
+            CornerRadius="13"
+            Background="#F7111319"
+            BorderThickness="1"
+            Padding="10">
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="PopupSlide" Y="0"/>
+        </Border.RenderTransform>
+        <Border.BorderBrush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#665865F2" Offset="0"/>
+                <GradientStop Color="#22FFFFFF" Offset="0.5"/>
+                <GradientStop Color="#442AA198" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.BorderBrush>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.65" Color="#000000"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Profile & Status Header -->
+            <Button Style="{StaticResource TrayMenuItemBtn}" Padding="8,8" Click="OnProfileHeaderClick" ToolTip="Открыть профиль и сменить аватарку">
+                <Grid Width="236">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Circular Avatar with Gradient Ring -->
+                    <Grid Width="42" Height="42" Margin="0,0,10,0">
+                        <Ellipse StrokeThickness="1.8">
+                            <Ellipse.Stroke>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#5865F2" Offset="0"/>
+                                    <GradientStop Color="#2AA198" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Ellipse.Stroke>
+                        </Ellipse>
+                        <Grid Margin="3">
+                            <Ellipse x:Name="TrayAvatarFallback">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#5865F2" Offset="0"/>
+                                        <GradientStop Color="#2AA198" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock x:Name="TrayAvatarInitials" Text="DS" FontSize="12.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Ellipse x:Name="TrayAvatarImageEllipse" Visibility="Collapsed">
+                                <Ellipse.Fill>
+                                    <ImageBrush x:Name="TrayAvatarBrush" Stretch="UniformToFill"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Grid>
+                        <Ellipse x:Name="TrayDiscordDot" Width="11" Height="11" Fill="#6D727B" Stroke="#111319" StrokeThickness="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="TrayUserName" Text="Ты" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TrayStatusText" Text="Ожидание Discord" FontSize="11" Foreground="#949BA4" Margin="0,1,0,0"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Background="#1E212B" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="8" Padding="7,2" VerticalAlignment="Center">
+                        <TextBlock x:Name="TrayVersionText" Text="v1.0.9" FontSize="10" Foreground="#949BA4"/>
+                    </Border>
+                </Grid>
+            </Button>
+
+            <Rectangle Height="1" Fill="#1AFFFFFF" Margin="4,6"/>
+
+            <!-- Quick Toggles -->
+            <CheckBox x:Name="TrayAutoPopupCheck" Style="{StaticResource TraySwitch}" Content="Авто-панель в Discord" Checked="OnAutoPopupToggle" Unchecked="OnAutoPopupToggle"/>
+            <CheckBox x:Name="TrayAutoStartCheck" Style="{StaticResource TraySwitch}" Content="Автозапуск с Windows" Checked="OnAutoStartToggle" Unchecked="OnAutoStartToggle"/>
+
+            <Rectangle Height="1" Fill="#1AFFFFFF" Margin="4,6"/>
+
+            <!-- Actions -->
+            <Button Style="{StaticResource TrayMenuItemBtn}" Click="OnOpenStudioClick">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconSparkle}" Width="13" Height="13" Stretch="Uniform" Fill="#5865F2" Margin="0,0,10,0"/>
+                    <TextBlock Text="Открыть Студию" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Button>
+
+            <Button Style="{StaticResource TrayMenuItemBtn}" Click="OnRainbowClipClick" ToolTip="Оформить текст из буфера как ANSI-радугу и скопировать">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconPalette}" Width="13" Height="13" Stretch="Uniform" Fill="#2AA198" Margin="0,0,10,0"/>
+                    <TextBlock Text="Радуга из буфера"/>
+                </StackPanel>
+            </Button>
+
+            <Button Style="{StaticResource TrayMenuItemBtn}" Click="OnCheckUpdatesClick">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconRefresh}" Width="13" Height="13" Stretch="Uniform" Stroke="#949BA4" StrokeThickness="1.8" Margin="0,0,10,0"/>
+                    <TextBlock Text="Проверить обновления"/>
+                </StackPanel>
+            </Button>
+
+            <Rectangle Height="1" Fill="#1AFFFFFF" Margin="4,6"/>
+
+            <Button Style="{StaticResource TrayDangerBtn}" Click="OnExitClick">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconClose}" Width="11" Height="11" Stretch="Uniform" Stroke="#F27474" StrokeThickness="1.8" StrokeStartLineCap="Round" Margin="1,0,11,0"/>
+                    <TextBlock Text="Выход"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

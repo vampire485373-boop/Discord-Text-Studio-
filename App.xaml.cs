@@ -14,6 +14,8 @@ public partial class App : System.Windows.Application
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showWindowEvent;
     private WinForms.NotifyIcon? _trayIcon;
+    private IntPtr _trayIconHandle = IntPtr.Zero;
+    private TrayPopupWindow? _trayPopup;
     private StudioWindow? _studioWindow;
     private FloatingToolbarWindow? _floatingToolbar;
 
@@ -57,6 +59,7 @@ public partial class App : System.Windows.Application
 
         _studioWindow = new StudioWindow(ExitApp);
         _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
+        _trayPopup = new TrayPopupWindow(openProfile => OpenStudio(openProfile: openProfile), CheckUpdatesFromTrayAsync, ExitApp);
 
         SetupTrayIcon();
         InstallHooks();
@@ -92,44 +95,88 @@ public partial class App : System.Windows.Application
 
     private void SetupTrayIcon()
     {
-        var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("Открыть Discord Text Studio", null, (_, _) => OpenStudio());
-
-        var autoItem = new WinForms.ToolStripMenuItem("Авто-панель при выделении в ДС")
-        {
-            Checked = SettingsService.Current.AutoPopupOnSelection,
-            CheckOnClick = true
-        };
-        autoItem.CheckedChanged += (_, _) =>
-        {
-            SettingsService.Current.AutoPopupOnSelection = autoItem.Checked;
-            SettingsService.Save();
-        };
-        menu.Items.Add(autoItem);
-
-        var startupItem = new WinForms.ToolStripMenuItem("Автозапуск с Windows")
-        {
-            Checked = SettingsService.Current.AutoStartWithWindows,
-            CheckOnClick = true
-        };
-        startupItem.CheckedChanged += (_, _) =>
-        {
-            SettingsService.SetAutoStart(startupItem.Checked);
-        };
-        menu.Items.Add(startupItem);
-
-        menu.Items.Add($"Проверить обновления (v{UpdateService.CurrentVersionString})", null, async (_, _) => await CheckUpdatesFromTrayAsync());
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Выход", null, (_, _) => ExitApp());
+        var customIcon = CreateCustomTrayIcon(out _trayIconHandle);
 
         _trayIcon = new WinForms.NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = customIcon,
             Visible = true,
-            Text = "Discord Text Studio (Alt+D в Discord)",
-            ContextMenuStrip = menu
+            Text = $"Discord Text Studio v{UpdateService.CurrentVersionString} (Alt+D в Discord)"
         };
-        _trayIcon.DoubleClick += (_, _) => OpenStudio();
+        _trayIcon.MouseUp += (_, args) =>
+        {
+            if (args.Button is WinForms.MouseButtons.Right or WinForms.MouseButtons.Left)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_trayPopup == null) return;
+                    if (_trayPopup.IsVisible && args.Button == WinForms.MouseButtons.Left)
+                    {
+                        _trayPopup.Hide();
+                        return;
+                    }
+                    Win32.GetCursorPos(out var pt);
+                    _trayPopup.ShowAtCursor(pt.X, pt.Y);
+                });
+            }
+        };
+        _trayIcon.DoubleClick += (_, _) =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                _trayPopup?.Hide();
+                OpenStudio();
+            });
+        };
+    }
+
+    private static Icon CreateCustomTrayIcon(out IntPtr hIcon)
+    {
+        using var bmp = new Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+
+            using var path = new System.Drawing.Drawing2D.GraphicsPath();
+            int r = 9;
+            var rect = new Rectangle(1, 1, 30, 30);
+            path.AddArc(rect.X, rect.Y, r * 2, r * 2, 180, 90);
+            path.AddArc(rect.Right - r * 2, rect.Y, r * 2, r * 2, 270, 90);
+            path.AddArc(rect.Right - r * 2, rect.Bottom - r * 2, r * 2, r * 2, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - r * 2, r * 2, r * 2, 90, 90);
+            path.CloseFigure();
+
+            using var grad = new System.Drawing.Drawing2D.LinearGradientBrush(
+                rect,
+                Color.FromArgb(255, 88, 101, 242),
+                Color.FromArgb(255, 42, 161, 152),
+                45f);
+            g.FillPath(grad, path);
+
+            using var border = new Pen(Color.FromArgb(95, 255, 255, 255), 1.2f);
+            g.DrawPath(border, path);
+
+            // 4-point sparkle in center
+            using var star = new System.Drawing.Drawing2D.GraphicsPath();
+            float cx = 16f, cy = 16f, outer = 9.5f, inner = 2.8f;
+            PointF[] pts =
+            [
+                new(cx, cy - outer),
+                new(cx + inner, cy - inner),
+                new(cx + outer, cy),
+                new(cx + inner, cy + inner),
+                new(cx, cy + outer),
+                new(cx - inner, cy + inner),
+                new(cx - outer, cy),
+                new(cx - inner, cy - inner)
+            ];
+            star.AddPolygon(pts);
+            g.FillPath(Brushes.White, star);
+        }
+
+        hIcon = bmp.GetHicon();
+        return Icon.FromHandle(hIcon);
     }
 
     private void InstallHooks()
@@ -338,9 +385,14 @@ public partial class App : System.Windows.Application
         return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
     }
 
-    private void OpenStudio(string? prefillText = null)
+    private void OpenStudio(string? prefillText = null, bool openProfile = false)
     {
         if (_studioWindow == null) return;
+        _studioWindow.SyncSettingsState();
+        if (openProfile)
+        {
+            _studioWindow.SelectProfileSection();
+        }
         if (!string.IsNullOrEmpty(prefillText))
         {
             _studioWindow.LoadText(prefillText);
@@ -389,6 +441,13 @@ public partial class App : System.Windows.Application
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
         }
+        if (_trayIconHandle != IntPtr.Zero)
+        {
+            Win32.DestroyIcon(_trayIconHandle);
+            _trayIconHandle = IntPtr.Zero;
+        }
+
+        _trayPopup?.Close();
 
         if (_studioWindow != null)
         {

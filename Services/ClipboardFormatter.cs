@@ -59,7 +59,10 @@ public static class ClipboardFormatter
                 return false;
 
             await Task.Delay(35);
-            await Win32.SendCtrlKeyAsync(Win32.VK_V);
+            if (formatted.IndexOf('\u001b') >= 0)
+                await Win32.SendCtrlShiftKeyAsync(Win32.VK_V);
+            else
+                await Win32.SendCtrlKeyAsync(Win32.VK_V);
 
             if (restoreOriginalClipboard && hadOriginalText && originalClipboard != null)
             {
@@ -144,7 +147,10 @@ public static class ClipboardFormatter
                 await Task.Delay(80);
             }
 
-            await Win32.SendCtrlKeyAsync(Win32.VK_V);
+            if (text.IndexOf('\u001b') >= 0)
+                await Win32.SendCtrlShiftKeyAsync(Win32.VK_V);
+            else
+                await Win32.SendCtrlKeyAsync(Win32.VK_V);
             return true;
         }
         finally
@@ -175,7 +181,9 @@ public static class ClipboardFormatter
         {
             try
             {
-                WpfClipboard.SetDataObject(text, true);
+                var data = new System.Windows.DataObject();
+                data.SetText(text, System.Windows.TextDataFormat.UnicodeText);
+                WpfClipboard.SetDataObject(data, true);
                 return true;
             }
             catch

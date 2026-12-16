@@ -158,6 +158,10 @@ internal static class Win32
     [DllImport("user32.dll")]
     public static extern uint GetClipboardSequenceNumber();
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DestroyIcon(IntPtr hIcon);
+
     private static INPUT MakeKey(ushort vk, bool keyUp) => new()
     {
         type = INPUT_KEYBOARD,
@@ -210,5 +214,20 @@ internal static class Win32
         SendInput(1, [MakeKey(vk, keyUp: true)], size);
         await Task.Delay(10);
         SendInput(1, [MakeKey(VK_LCONTROL, keyUp: true)], size);
+    }
+
+    public static async Task SendCtrlShiftKeyAsync(ushort vk)
+    {
+        ReleaseModifiers();
+        await Task.Delay(12);
+
+        int size = Marshal.SizeOf<INPUT>();
+        SendInput(1, [MakeKey(VK_LCONTROL, keyUp: false), MakeKey(VK_LSHIFT, keyUp: false)], size);
+        await Task.Delay(14);
+        SendInput(1, [MakeKey(vk, keyUp: false)], size);
+        await Task.Delay(14);
+        SendInput(1, [MakeKey(vk, keyUp: true)], size);
+        await Task.Delay(12);
+        SendInput(1, [MakeKey(VK_LSHIFT, keyUp: true), MakeKey(VK_LCONTROL, keyUp: true)], size);
     }
 }

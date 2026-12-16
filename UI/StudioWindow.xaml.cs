@@ -19,6 +19,21 @@ public partial class StudioWindow : Window
 {
     private static readonly HttpClient NetHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
 
+    private static readonly SolidColorBrush BrushOnlineGreen = FreezeBrush("#57F287");
+    private static readonly SolidColorBrush BrushMutedGray = FreezeBrush("#949BA4");
+    private static readonly SolidColorBrush BrushDimDot = FreezeBrush("#6D727B");
+    private static readonly SolidColorBrush BrushWarnYellow = FreezeBrush("#F0B232");
+    private static readonly SolidColorBrush BrushErrorRed = FreezeBrush("#F23F43");
+    private static readonly SolidColorBrush BrushToastOkBg = FreezeBrush("#192820");
+    private static readonly SolidColorBrush BrushToastErrBg = FreezeBrush("#2A181B");
+
+    private static SolidColorBrush FreezeBrush(string hex)
+    {
+        var b = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        b.Freeze();
+        return b;
+    }
+
     public bool AllowClose { get; set; }
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _previewDebounceTimer;
@@ -33,15 +48,10 @@ public partial class StudioWindow : Window
         InitializeComponent();
         VersionBadgeText.Text = $"v{UpdateService.CurrentVersionString}";
 
-        AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
-        RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
-        AutoStartCheck.IsChecked = SettingsService.Current.AutoStartWithWindows;
-
-        ProfileNameBox.Text = SettingsService.Current.ProfileName;
-        BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
+        SyncSettingsState();
         NewTemplateNameBox.Text = "Мой шаблон";
 
-        _previewDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+        _previewDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
         _previewDebounceTimer.Tick += (_, _) =>
         {
             _previewDebounceTimer.Stop();
@@ -59,7 +69,33 @@ public partial class StudioWindow : Window
             if (IsVisible && WindowState != WindowState.Minimized)
                 UpdateDiscordStatus();
         };
-        _statusTimer.Start();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                UpdateDiscordStatus();
+                _statusTimer.Start();
+            }
+            else
+            {
+                _statusTimer.Stop();
+            }
+        };
+    }
+
+    public void SyncSettingsState()
+    {
+        AutoPopupCheck.IsChecked = SettingsService.Current.AutoPopupOnSelection;
+        RestoreClipCheck.IsChecked = SettingsService.Current.RestoreClipboard;
+        AutoStartCheck.IsChecked = SettingsService.Current.AutoStartWithWindows;
+
+        ProfileNameBox.Text = SettingsService.Current.ProfileName;
+        BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
+    }
+
+    public void SelectProfileSection()
+    {
+        NavProfile.IsChecked = true;
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -91,14 +127,14 @@ public partial class StudioWindow : Window
         if (found)
         {
             DiscordStatusText.Text = "Discord подключён";
-            DiscordStatusText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#57F287"));
-            DiscordStatusDot.Fill = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#57F287"));
+            DiscordStatusText.Foreground = BrushOnlineGreen;
+            DiscordStatusDot.Fill = BrushOnlineGreen;
         }
         else
         {
             DiscordStatusText.Text = "Discord не найден";
-            DiscordStatusText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
-            DiscordStatusDot.Fill = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#6D727B"));
+            DiscordStatusText.Foreground = BrushMutedGray;
+            DiscordStatusDot.Fill = BrushDimDot;
         }
     }
 
@@ -148,11 +184,10 @@ public partial class StudioWindow : Window
         try
         {
             StudioToastText.Text = message;
-            var accentHex = isError ? "#F23F43" : "#57F287";
-            var bgHex = isError ? "#2A181B" : "#192820";
-            StudioToast.BorderBrush = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(accentHex));
-            StudioToast.Background = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(bgHex));
-            StudioToastText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(accentHex));
+            var accentBrush = isError ? BrushErrorRed : BrushOnlineGreen;
+            StudioToast.BorderBrush = accentBrush;
+            StudioToast.Background = isError ? BrushToastErrBg : BrushToastOkBg;
+            StudioToastText.Foreground = accentBrush;
 
             StudioToast.Visibility = Visibility.Visible;
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -200,11 +235,11 @@ public partial class StudioWindow : Window
             int len = text.Length;
             CharCountText.Text = $"{len} / 2000 символов (Nitro: 4000)";
             if (len > 4000)
-                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F23F43"));
+                CharCountText.Foreground = BrushErrorRed;
             else if (len > 2000)
-                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#F0B232"));
+                CharCountText.Foreground = BrushWarnYellow;
             else
-                CharCountText.Foreground = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString("#949BA4"));
+                CharCountText.Foreground = BrushMutedGray;
         }
 
         UpdateEmbedPreview();
@@ -929,12 +964,13 @@ public partial class StudioWindow : Window
 
     private void ApplyToSelection(Func<string, string> transform)
     {
-        int start = EditorBox.SelectionStart;
-        int len = EditorBox.SelectionLength;
+        var current = EditorBox.Text ?? string.Empty;
+        int start = Math.Clamp(EditorBox.SelectionStart, 0, current.Length);
+        int len = Math.Clamp(EditorBox.SelectionLength, 0, current.Length - start);
         string selected = EditorBox.SelectedText ?? string.Empty;
         string replaced = transform(selected);
 
-        EditorBox.Text = EditorBox.Text.Remove(start, len).Insert(start, replaced);
+        EditorBox.Text = current.Remove(start, len).Insert(start, replaced);
         EditorBox.SelectionStart = start;
         EditorBox.SelectionLength = replaced.Length;
         EditorBox.Focus();
@@ -942,9 +978,10 @@ public partial class StudioWindow : Window
 
     private void InsertAtCursor(string text)
     {
-        int start = EditorBox.SelectionStart;
-        int len = EditorBox.SelectionLength;
-        EditorBox.Text = EditorBox.Text.Remove(start, len).Insert(start, text);
+        var current = EditorBox.Text ?? string.Empty;
+        int start = Math.Clamp(EditorBox.SelectionStart, 0, current.Length);
+        int len = Math.Clamp(EditorBox.SelectionLength, 0, current.Length - start);
+        EditorBox.Text = current.Remove(start, len).Insert(start, text);
         EditorBox.SelectionStart = start + text.Length;
         EditorBox.SelectionLength = 0;
         EditorBox.Focus();

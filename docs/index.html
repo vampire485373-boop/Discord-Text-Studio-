@@ -800,6 +800,7 @@
             if (!part || /^\s+$/.test(part)) {
               out += part;
             } else {
+              if (idx > 0) out += '\u001b[0m';
               out += `\u001b[${prefix}${colors[idx % colors.length]}m${part}`;
               idx++;
             }
@@ -809,12 +810,13 @@
             if (/\s/.test(ch)) {
               out += ch;
             } else {
+              if (idx > 0) out += '\u001b[0m';
               out += `\u001b[${prefix}${colors[idx % colors.length]}m${ch}`;
               idx++;
             }
           }
         }
-        out += '\u001b[0m';
+        if (idx > 0) out += '\u001b[0m';
         return inside ? out : `\`\`\`ansi\n${out}\n\`\`\``;
       });
     }

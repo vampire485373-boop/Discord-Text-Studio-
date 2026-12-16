@@ -88,6 +88,7 @@ object DiscordMarkdown {
                 val start = i
                 while (i < core.length && !core[i].isWhitespace()) i++
                 val code = colors[colorIdx % colors.size]
+                if (colorIdx > 0) sb.append("\u001B[0m")
                 sb.append("\u001B[").append(prefix).append(code).append('m')
                 sb.append(core, start, i)
                 colorIdx++
@@ -101,6 +102,7 @@ object DiscordMarkdown {
                     sb.append(core, i, i + chLen)
                 } else {
                     val code = colors[colorIdx % colors.size]
+                    if (colorIdx > 0) sb.append("\u001B[0m")
                     sb.append("\u001B[").append(prefix).append(code).append('m')
                     sb.append(core, i, i + chLen)
                     colorIdx++
@@ -109,7 +111,7 @@ object DiscordMarkdown {
             }
         }
 
-        sb.append("\u001B[0m")
+        if (colorIdx > 0) sb.append("\u001B[0m")
         return "```ansi\n$sb\n```"
     }
 

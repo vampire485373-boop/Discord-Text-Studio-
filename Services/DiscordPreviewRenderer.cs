@@ -24,6 +24,19 @@ public static partial class DiscordPreviewRenderer
     private static readonly WpfBrush DiffGreen = Freeze("#859900");
     private static readonly WpfBrush DiffRed = Freeze("#DC322F");
     private static readonly WpfBrush DiffYellow = Freeze("#B58900");
+    private static readonly WpfBrush AnsiGray = Freeze("#4F545C");
+    private static readonly WpfBrush AnsiBlue = Freeze("#268BD2");
+    private static readonly WpfBrush AnsiPink = Freeze("#D33682");
+    private static readonly WpfBrush AnsiCyan = Freeze("#2AA198");
+    private static readonly WpfBrush AnsiWhite = Freeze("#FFFFFF");
+    private static readonly WpfBrush AnsiBgDarkBlue = Freeze("#002B36");
+    private static readonly WpfBrush AnsiBgOrange = Freeze("#CB4B16");
+    private static readonly WpfBrush AnsiBgMarble = Freeze("#586E75");
+    private static readonly WpfBrush AnsiBgTurquoise = Freeze("#657B83");
+    private static readonly WpfBrush AnsiBgGray = Freeze("#839496");
+    private static readonly WpfBrush AnsiBgIndigo = Freeze("#6C71C4");
+    private static readonly WpfBrush AnsiBgLightGray = Freeze("#93A1A1");
+    private static readonly WpfBrush AnsiBgWhite = Freeze("#FDF6E3");
 
     private static WpfBrush Freeze(string hex)
     {
@@ -241,27 +254,27 @@ public static partial class DiscordPreviewRenderer
 
     private static WpfBrush GetAnsiFgBrush(int code) => code switch
     {
-        30 => Freeze("#4F545C"),
+        30 => AnsiGray,
         31 => DiffRed,
         32 => DiffGreen,
         33 => DiffYellow,
-        34 => Freeze("#268BD2"),
-        35 => Freeze("#D33682"),
-        36 => Freeze("#2AA198"),
-        37 => Freeze("#FFFFFF"),
+        34 => AnsiBlue,
+        35 => AnsiPink,
+        36 => AnsiCyan,
+        37 => AnsiWhite,
         _ => TextNormal
     };
 
     private static WpfBrush GetAnsiBgBrush(int code) => code switch
     {
-        40 => Freeze("#002B36"),
-        41 => Freeze("#CB4B16"),
-        42 => Freeze("#586E75"),
-        43 => Freeze("#657B83"),
-        44 => Freeze("#839496"),
-        45 => Freeze("#6C71C4"),
-        46 => Freeze("#93A1A1"),
-        47 => Freeze("#FDF6E3"),
+        40 => AnsiBgDarkBlue,
+        41 => AnsiBgOrange,
+        42 => AnsiBgMarble,
+        43 => AnsiBgTurquoise,
+        44 => AnsiBgGray,
+        45 => AnsiBgIndigo,
+        46 => AnsiBgLightGray,
+        47 => AnsiBgWhite,
         _ => CodeBg
     };
 

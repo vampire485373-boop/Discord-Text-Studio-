@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Discord Text Studio"
-        Width="1200"
-        Height="770"
-        MinWidth="940"
-        MinHeight="620"
+        Width="1020"
+        Height="650"
+        MinWidth="820"
+        MinHeight="530"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -422,14 +422,24 @@
                                 Click="OnHeaderProfileClick"
                                 ToolTip="Настроить аватарку и ник профиля">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Grid Width="22" Height="22" Margin="0,0,7,0">
-                                    <Ellipse x:Name="HeaderAvatarFallback" Fill="#5865F2"/>
-                                    <TextBlock x:Name="HeaderAvatarInitials" Text="DS" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    <Ellipse x:Name="HeaderAvatarImageEllipse" Visibility="Collapsed">
-                                        <Ellipse.Fill>
-                                            <ImageBrush x:Name="HeaderAvatarBrush" Stretch="UniformToFill"/>
-                                        </Ellipse.Fill>
+                                <Grid Width="26" Height="26" Margin="0,0,7,0">
+                                    <Ellipse StrokeThickness="1.4">
+                                        <Ellipse.Stroke>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#5865F2" Offset="0"/>
+                                                <GradientStop Color="#2AA198" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Ellipse.Stroke>
                                     </Ellipse>
+                                    <Grid Margin="2">
+                                        <Ellipse x:Name="HeaderAvatarFallback" Fill="#5865F2"/>
+                                        <TextBlock x:Name="HeaderAvatarInitials" Text="DS" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Ellipse x:Name="HeaderAvatarImageEllipse" Visibility="Collapsed">
+                                            <Ellipse.Fill>
+                                                <ImageBrush x:Name="HeaderAvatarBrush" Stretch="UniformToFill"/>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                    </Grid>
                                 </Grid>
                                 <TextBlock x:Name="HeaderProfileName" Text="Профиль" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -449,12 +459,12 @@
             </Border>
 
             <!-- Main Content: Left Nav Rail + Center Workspace + Right Preview -->
-            <Grid Grid.Row="1" Margin="12,12,12,0">
+            <Grid Grid.Row="1" Margin="10,10,10,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="170"/>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="1.22*"/>
-                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="154"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="1.25*"/>
+                    <ColumnDefinition Width="10"/>
                     <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
 
@@ -479,7 +489,7 @@
                             <RadioButton x:Name="NavAnsi" Style="{StaticResource NavItemBtn}" Checked="OnNavChanged">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconPalette}" Width="14" Height="14" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Margin="0,0,9,0"/>
-                                    <TextBlock Text="ANSI и время" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Радуга и ANSI" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
 
@@ -612,11 +622,11 @@
                         </StackPanel>
 
                         <!-- Deck 2: ANSI Colors, Diff & Timestamps -->
-                        <Border x:Name="DeckAnsi" Grid.Row="0" Visibility="Collapsed" Background="#121318" CornerRadius="10" Padding="11,9" Margin="0,0,0,10" BorderBrush="#18FFFFFF" BorderThickness="1">
+                        <Border x:Name="DeckAnsi" Grid.Row="0" Visibility="Collapsed" Background="#121318" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" BorderBrush="#18FFFFFF" BorderThickness="1">
                             <Border.RenderTransform><TranslateTransform Y="0"/></Border.RenderTransform>
                             <StackPanel>
-                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-                                    <TextBlock Text="ЦВЕТ ТЕКСТА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock Text="ЦВЕТ ТЕКСТА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#DC322F" Tag="Red" Click="OnAnsiClick" ToolTip="Красный"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#859900" Tag="Green" Click="OnAnsiClick" ToolTip="Зелёный"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#B58900" Tag="Yellow" Click="OnAnsiClick" ToolTip="Жёлтый"/>
@@ -625,51 +635,51 @@
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#2AA198" Tag="Cyan" Click="OnAnsiClick" ToolTip="Бирюзовый"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#FFFFFF" Tag="White" Click="OnAnsiClick" ToolTip="Белый"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#4F545C" Tag="Gray" Click="OnAnsiClick" ToolTip="Серый"/>
-                                    <CheckBox x:Name="AnsiBoldCheck" Style="{StaticResource DiscordToggle}" Content="Жирный" Margin="6,0,10,0" IsChecked="True"/>
+                                    <CheckBox x:Name="AnsiBoldCheck" Style="{StaticResource DiscordToggle}" Content="Жирный" Margin="6,0,8,0" IsChecked="True"/>
                                     <CheckBox x:Name="AnsiUnderlineCheck" Style="{StaticResource DiscordToggle}" Content="Подчёрк."/>
                                 </WrapPanel>
 
-                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-                                    <TextBlock Text="ФОН (ПЛАШКА)" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock Text="ФОН (ПЛАШКА)" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#002B36" Tag="FireflyDarkBlue" Click="OnAnsiBgClick"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#CB4B16" Tag="Orange" Click="OnAnsiBgClick"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#586E75" Tag="MarbleBlue" Click="OnAnsiBgClick"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#6C71C4" Tag="Indigo" Click="OnAnsiBgClick"/>
                                     <Button Style="{StaticResource AnsiSwatch}" Background="#FDF6E3" Tag="White" Click="OnAnsiBgClick"/>
-                                    <Button Style="{StaticResource ToolBtn}" Margin="8,0,0,0" Padding="10,4" Content="± Diff-блок (+/-)" Tag="DiffBlock" Click="OnFormatClick"/>
+                                    <Button Style="{StaticResource ToolBtn}" Margin="6,0,0,0" Padding="9,3" Content="± Diff-блок" Tag="DiffBlock" Click="OnFormatClick"/>
                                 </WrapPanel>
 
-                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-                                    <TextBlock Text="ANSI РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Радуга" Tag="Rainbow" Click="OnAnsiRainbowClick" ToolTip="Классический радужный перелив ANSI"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Закат" Tag="Sunset" Click="OnAnsiRainbowClick" ToolTip="Красный → Жёлтый → Розовый"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Кибер" Tag="Cyber" Click="OnAnsiRainbowClick" ToolTip="Бирюзовый → Синий → Розовый"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Токсик" Tag="Toxic" Click="OnAnsiRainbowClick" ToolTip="Зелёный → Жёлтый → Бирюзовый"/>
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock Text="ANSI РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Радуга" Tag="Rainbow" Click="OnAnsiRainbowClick" ToolTip="Классический радужный перелив ANSI"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Закат" Tag="Sunset" Click="OnAnsiRainbowClick" ToolTip="Красный → Жёлтый → Розовый"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Кибер" Tag="Cyber" Click="OnAnsiRainbowClick" ToolTip="Бирюзовый → Синий → Розовый"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Токсик" Tag="Toxic" Click="OnAnsiRainbowClick" ToolTip="Зелёный → Жёлтый → Бирюзовый"/>
                                     <CheckBox x:Name="AnsiRainbowByWordCheck" Style="{StaticResource DiscordToggle}" Content="По словам" Margin="6,0,0,0" ToolTip="Красить целыми словами вместо каждой буквы (экономит символы)"/>
                                 </WrapPanel>
 
-                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-                                    <TextBlock Text="GIF РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <ComboBox x:Name="GifPaletteCombo" Style="{StaticResource DarkComboBox}" Width="112" SelectedIndex="0" FontSize="11.5" Margin="0,0,6,0">
+                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock Text="GIF РАДУГА" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="GifPaletteCombo" Style="{StaticResource DarkComboBox}" Width="104" SelectedIndex="0" FontSize="11" Margin="0,0,5,0">
                                         <ComboBoxItem Content="Радуга" Tag="Rainbow"/>
                                         <ComboBoxItem Content="Закат" Tag="Sunset"/>
                                         <ComboBoxItem Content="Кибер" Tag="Cyber"/>
                                         <ComboBoxItem Content="Токсик" Tag="Toxic"/>
                                     </ComboBox>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Копировать GIF" Click="OnCopyRainbowGifClick" ToolTip="Сгенерировать анимированный GIF и скопировать в буфер для Ctrl+V в Discord"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Вставить GIF в ДС" Click="OnPasteRainbowGifClick" ToolTip="Сразу вставить анимированный GIF в окно Discord"/>
-                                    <Button Style="{StaticResource ToolBtn}" Padding="9,4" Content="Сохранить .gif" Click="OnSaveRainbowGifClick"/>
-                                    <CheckBox x:Name="GifNeonCardCheck" Style="{StaticResource DiscordToggle}" Content="Неон-рамка" Margin="4,0,8,0"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Копировать GIF" Click="OnCopyRainbowGifClick" ToolTip="Скопировать GIF для Ctrl+V в Discord"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Вставить в ДС" Click="OnPasteRainbowGifClick" ToolTip="Сразу вставить анимированный GIF в окно Discord"/>
+                                    <Button Style="{StaticResource ToolBtn}" Padding="8,3" Content="Сохранить .gif" Click="OnSaveRainbowGifClick"/>
+                                    <CheckBox x:Name="GifNeonCardCheck" Style="{StaticResource DiscordToggle}" Content="Неон" Margin="4,0,6,0"/>
                                     <CheckBox x:Name="GifFastCheck" Style="{StaticResource DiscordToggle}" Content="Быстро"/>
                                 </WrapPanel>
 
                                 <WrapPanel VerticalAlignment="Center">
-                                    <TextBlock Text="ТАЙМСТАМП" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="8,4" Content="Сейчас" Tag="0" Click="OnQuickTimestamp"/>
-                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="8,4" Content="+1 ч" Tag="60" Click="OnQuickTimestamp"/>
-                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="8,4" Content="+3 ч" Tag="180" Click="OnQuickTimestamp"/>
-                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,6,0" Padding="8,4" Content="+1 д" Tag="1440" Click="OnQuickTimestamp"/>
-                                    <ComboBox x:Name="TsStyleCombo" Style="{StaticResource DarkComboBox}" Width="152" SelectedIndex="0" FontSize="11.5">
+                                    <TextBlock Text="ТАЙМСТАМП" Foreground="#6D727B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="7,3" Content="Сейчас" Tag="0" Click="OnQuickTimestamp"/>
+                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="7,3" Content="+1 ч" Tag="60" Click="OnQuickTimestamp"/>
+                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,4,0" Padding="7,3" Content="+3 ч" Tag="180" Click="OnQuickTimestamp"/>
+                                    <Button Style="{StaticResource ToolBtn}" Margin="0,0,6,0" Padding="7,3" Content="+1 д" Tag="1440" Click="OnQuickTimestamp"/>
+                                    <ComboBox x:Name="TsStyleCombo" Style="{StaticResource DarkComboBox}" Width="146" SelectedIndex="0" FontSize="11">
                                         <ComboBoxItem Content="Относительно (R)" Tag="R"/>
                                         <ComboBoxItem Content="Дата и время (f)" Tag="f"/>
                                         <ComboBoxItem Content="Только время (t)" Tag="t"/>
@@ -856,14 +866,22 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,10">
                             <TextBlock Text="ПРЕДПРОСМОТР В DISCORD" FontSize="10.5" FontWeight="Bold" Foreground="#949BA4" VerticalAlignment="Center"/>
-                            <Button HorizontalAlignment="Right" Style="{StaticResource ToolBtn}" Margin="0" Padding="8,4" Click="OnPickAvatarClick" ToolTip="Сменить аватарку">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconCamera}" Width="12" Height="12" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.7" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Аватар" FontSize="11"/>
-                                </StackPanel>
-                            </Button>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource ToolBtn}" Margin="0,0,6,0" Padding="8,4" Click="OnPasteAvatarClipboardClick" ToolTip="ПКМ по аве в Discord → Копировать → вставить">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconCopy}" Width="11" Height="11" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.7" Margin="0,0,5,0"/>
+                                        <TextBlock Text="Из буфера" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource ToolBtn}" Margin="0" Padding="8,4" Click="OnPickAvatarClick" ToolTip="Сменить аватарку">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconCamera}" Width="12" Height="12" Stretch="Uniform" Stroke="#D6D9DE" StrokeThickness="1.7" Margin="0,0,5,0"/>
+                                        <TextBlock Text="Аватар" FontSize="11"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </Grid>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -923,17 +941,6 @@
                             </Border>
                         </ScrollViewer>
 
-                        <!-- Quick Avatar Hint Strip -->
-                        <Border Grid.Row="2" Background="#232428" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="ПКМ по аве в ДС → Копировать →" FontSize="11" Foreground="#949BA4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <Button Grid.Column="1" Style="{StaticResource ToolBtn}" Margin="6,0,0,0" Padding="8,4" Content="Вставить аву" FontSize="11" Click="OnPasteAvatarClipboardClick"/>
-                            </Grid>
-                        </Border>
                     </Grid>
                 </Border>
             </Grid>

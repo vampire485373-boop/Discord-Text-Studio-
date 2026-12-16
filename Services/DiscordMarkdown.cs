@@ -257,7 +257,7 @@ public static partial class DiscordMarkdown
 
         var colors = GetRainbowPaletteCodes(palette);
         var stylePrefix = (bold ? "1;" : "") + (underline ? "4;" : "");
-        var sb = new System.Text.StringBuilder(cleanText.Length * 8);
+        var sb = new System.Text.StringBuilder(cleanText.Length * 12);
         int colorIdx = 0;
 
         if (byWord)
@@ -277,6 +277,7 @@ public static partial class DiscordMarkdown
                     i++;
 
                 int code = colors[colorIdx % colors.Length];
+                if (colorIdx > 0) sb.Append("\u001b[0m");
                 sb.Append($"\u001b[{stylePrefix}{code}m");
                 sb.Append(cleanText, start, i - start);
                 colorIdx++;
@@ -293,13 +294,14 @@ public static partial class DiscordMarkdown
                 }
 
                 int code = colors[colorIdx % colors.Length];
+                if (colorIdx > 0) sb.Append("\u001b[0m");
                 sb.Append($"\u001b[{stylePrefix}{code}m");
                 sb.Append(rune.ToString());
                 colorIdx++;
             }
         }
 
-        sb.Append("\u001b[0m");
+        if (colorIdx > 0) sb.Append("\u001b[0m");
         var colored = sb.ToString();
         return wrapInCodeBlock ? $"```ansi\n{colored}\n```" : colored;
     }
