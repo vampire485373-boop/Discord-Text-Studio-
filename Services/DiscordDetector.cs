@@ -16,6 +16,7 @@ public static class DiscordDetector
     private static IntPtr _cachedHwnd;
     private static bool _cachedIsDiscord;
     private static long _cachedTick;
+    private static long _lastScanTick;
 
     public static IntPtr LastDiscordHwnd { get; private set; }
 
@@ -44,8 +45,13 @@ public static class DiscordDetector
 
     public static IntPtr? FindAnyDiscordWindow()
     {
-        if (LastDiscordHwnd != IntPtr.Zero && IsWindowDiscord(LastDiscordHwnd))
+        if (LastDiscordHwnd != IntPtr.Zero && Win32.IsWindow(LastDiscordHwnd) && IsWindowDiscord(LastDiscordHwnd))
             return LastDiscordHwnd;
+
+        long now = Environment.TickCount64;
+        if (now - _lastScanTick < 1500)
+            return null;
+        _lastScanTick = now;
 
         foreach (var name in DiscordProcessNames)
         {
@@ -75,6 +81,7 @@ public static class DiscordDetector
             }
         }
 
+        LastDiscordHwnd = IntPtr.Zero;
         return null;
     }
 
@@ -84,6 +91,26 @@ public static class DiscordDetector
         {
             Win32.GetWindowThreadProcessId(hwnd, out var pid);
             if (pid == 0) return false;
+
+            IntPtr hProc = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (hProc != IntPtr.Zero)
+            {
+                try
+                {
+                    var sb = new System.Text.StringBuilder(260);
+                    uint len = (uint)sb.Capacity;
+                    if (Win32.QueryFullProcessImageName(hProc, 0, sb, ref len) && len > 0)
+                    {
+                        var exeName = System.IO.Path.GetFileNameWithoutExtension(sb.ToString(0, (int)len));
+                        return DiscordProcessNames.Contains(exeName);
+                    }
+                }
+                finally
+                {
+                    Win32.CloseHandle(hProc);
+                }
+            }
+
             using var proc = Process.GetProcessById((int)pid);
             return DiscordProcessNames.Contains(proc.ProcessName);
         }

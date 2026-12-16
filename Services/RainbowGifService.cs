@@ -93,7 +93,9 @@ public static class RainbowGifService
 
         using var ms = new MemoryStream();
         encoder.Save(ms);
-        return PatchGifLoopAndDelay(ms.ToArray(), delayCs);
+        var result = PatchGifLoopAndDelay(ms.ToArray(), delayCs);
+        DiscordTextStudio.Native.Win32.TrimWorkingSet();
+        return result;
     }
 
     private static FormattedText CreateFormattedText(
@@ -193,69 +195,94 @@ public static class RainbowGifService
             0x03, 0x01, 0x00, 0x00, 0x00
         ];
 
-        using var outMs = new MemoryStream(gif.Length + netscapeExt.Length);
+        using var outMs = new MemoryStream(gif.Length + netscapeExt.Length + 256);
         outMs.Write(gif, 0, pos);
         outMs.Write(netscapeExt, 0, netscapeExt.Length);
-        outMs.Write(gif, pos, gif.Length - pos);
 
-        var patched = outMs.ToArray();
-
-        // Walk GIF blocks to update Graphic Control Extension delay safely
-        int p = pos + netscapeExt.Length;
+        // Walk GIF blocks, ensure every frame has a Graphic Control Extension with delayCs
+        int p = pos;
         byte delayLo = (byte)(delayCs & 0xFF);
         byte delayHi = (byte)((delayCs >> 8) & 0xFF);
+        bool hasGceForNextImage = false;
 
-        while (p < patched.Length)
+        while (p < gif.Length)
         {
-            byte block = patched[p];
-            if (block == 0x3B) break; // Trailer
+            byte block = gif[p];
+            if (block == 0x3B)
+            {
+                outMs.WriteByte(0x3B);
+                break;
+            }
 
             if (block == 0x21)
             {
-                if (p + 2 >= patched.Length) break;
-                byte label = patched[p + 1];
-                if (label == 0xF9 && p + 7 < patched.Length && patched[p + 2] == 0x04)
-                {
-                    patched[p + 4] = delayLo;
-                    patched[p + 5] = delayHi;
-                }
+                if (p + 2 >= gif.Length) break;
+                int start = p;
+                byte label = gif[p + 1];
+                bool isGce = label == 0xF9 && p + 7 < gif.Length && gif[p + 2] == 0x04;
 
                 p += 2;
-                while (p < patched.Length)
+                while (p < gif.Length)
                 {
-                    int subLen = patched[p];
+                    int subLen = gif[p];
                     p++;
                     if (subLen == 0) break;
                     p += subLen;
                 }
+
+                int len = Math.Min(p, gif.Length) - start;
+                if (isGce && len >= 8)
+                {
+                    var gce = new byte[len];
+                    Buffer.BlockCopy(gif, start, gce, 0, len);
+                    gce[4] = delayLo;
+                    gce[5] = delayHi;
+                    outMs.Write(gce, 0, len);
+                    hasGceForNextImage = true;
+                }
+                else
+                {
+                    outMs.Write(gif, start, len);
+                }
             }
             else if (block == 0x2C)
             {
-                if (p + 10 >= patched.Length) break;
-                byte packed = patched[p + 9];
+                if (!hasGceForNextImage)
+                {
+                    outMs.Write([0x21, 0xF9, 0x04, 0x04, delayLo, delayHi, 0x00, 0x00], 0, 8);
+                }
+                hasGceForNextImage = false;
+
+                if (p + 10 >= gif.Length) break;
+                int start = p;
+                byte packed = gif[p + 9];
                 p += 10;
                 if ((packed & 0x80) != 0)
                 {
                     int lctSize = 3 * (1 << ((packed & 0x07) + 1));
                     p += lctSize;
                 }
-                if (p >= patched.Length) break;
+                if (p >= gif.Length) break;
                 p++; // LZW minimum code size
-                while (p < patched.Length)
+                while (p < gif.Length)
                 {
-                    int subLen = patched[p];
+                    int subLen = gif[p];
                     p++;
                     if (subLen == 0) break;
                     p += subLen;
                 }
+
+                int len = Math.Min(p, gif.Length) - start;
+                outMs.Write(gif, start, len);
             }
             else
             {
+                outMs.Write(gif, p, gif.Length - p);
                 break;
             }
         }
 
-        return patched;
+        return outMs.ToArray();
     }
 
     private static void CleanupOldGifs()

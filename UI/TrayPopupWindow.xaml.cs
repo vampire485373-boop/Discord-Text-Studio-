@@ -129,7 +129,12 @@ public partial class TrayPopupWindow : Window
 
     private void OnDeactivated(object? sender, EventArgs e)
     {
-        if (IsVisible) Hide();
+        if (IsVisible)
+        {
+            Hide();
+            TrayAvatarBrush.ImageSource = null;
+            DiscordTextStudio.Native.Win32.TrimWorkingSet();
+        }
     }
 
     private void OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

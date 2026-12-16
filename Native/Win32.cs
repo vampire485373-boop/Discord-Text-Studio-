@@ -162,6 +162,27 @@ internal static class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool DestroyIcon(IntPtr hIcon);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindow(IntPtr hWnd);
+
+    public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr OpenProcess(uint dwDesiredAccess, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle, uint dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool CloseHandle(IntPtr hObject);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool QueryFullProcessImageName(IntPtr hProcess, uint dwFlags, System.Text.StringBuilder lpExeName, ref uint lpdwSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
+
     private static INPUT MakeKey(ushort vk, bool keyUp) => new()
     {
         type = INPUT_KEYBOARD,
@@ -176,6 +197,12 @@ internal static class Win32
             }
         }
     };
+
+    private static void SendInputs(params INPUT[] inputs)
+    {
+        if (inputs.Length == 0) return;
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
 
     public static void ReleaseModifiers()
     {
@@ -197,37 +224,60 @@ internal static class Win32
 
         if (inputs.Count > 0)
         {
-            SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+            SendInputs([.. inputs]);
         }
     }
 
     public static async Task SendCtrlKeyAsync(ushort vk)
     {
         ReleaseModifiers();
-        await Task.Delay(12);
+        await Task.Delay(15);
 
-        int size = Marshal.SizeOf<INPUT>();
-        SendInput(1, [MakeKey(VK_LCONTROL, keyUp: false)], size);
-        await Task.Delay(12);
-        SendInput(1, [MakeKey(vk, keyUp: false)], size);
-        await Task.Delay(12);
-        SendInput(1, [MakeKey(vk, keyUp: true)], size);
-        await Task.Delay(10);
-        SendInput(1, [MakeKey(VK_LCONTROL, keyUp: true)], size);
+        try
+        {
+            SendInputs(MakeKey(VK_LCONTROL, keyUp: false));
+            await Task.Delay(15);
+            SendInputs(MakeKey(vk, keyUp: false));
+            await Task.Delay(15);
+            SendInputs(MakeKey(vk, keyUp: true));
+            await Task.Delay(12);
+        }
+        finally
+        {
+            SendInputs(MakeKey(VK_LCONTROL, keyUp: true));
+            ReleaseModifiers();
+        }
     }
 
     public static async Task SendCtrlShiftKeyAsync(ushort vk)
     {
         ReleaseModifiers();
-        await Task.Delay(12);
+        await Task.Delay(15);
 
-        int size = Marshal.SizeOf<INPUT>();
-        SendInput(1, [MakeKey(VK_LCONTROL, keyUp: false), MakeKey(VK_LSHIFT, keyUp: false)], size);
-        await Task.Delay(14);
-        SendInput(1, [MakeKey(vk, keyUp: false)], size);
-        await Task.Delay(14);
-        SendInput(1, [MakeKey(vk, keyUp: true)], size);
-        await Task.Delay(12);
-        SendInput(1, [MakeKey(VK_LSHIFT, keyUp: true), MakeKey(VK_LCONTROL, keyUp: true)], size);
+        try
+        {
+            SendInputs(MakeKey(VK_LCONTROL, keyUp: false), MakeKey(VK_LSHIFT, keyUp: false));
+            await Task.Delay(18);
+            SendInputs(MakeKey(vk, keyUp: false));
+            await Task.Delay(18);
+            SendInputs(MakeKey(vk, keyUp: true));
+            await Task.Delay(14);
+        }
+        finally
+        {
+            SendInputs(MakeKey(VK_LSHIFT, keyUp: true), MakeKey(VK_LCONTROL, keyUp: true));
+            ReleaseModifiers();
+        }
+    }
+
+    public static void TrimWorkingSet()
+    {
+        try
+        {
+            GC.Collect(1, GCCollectionMode.Optimized, blocking: false);
+            using var proc = System.Diagnostics.Process.GetCurrentProcess();
+            SetProcessWorkingSetSize(proc.Handle, new IntPtr(-1), new IntPtr(-1));
+        }
+        catch { }
     }
 }

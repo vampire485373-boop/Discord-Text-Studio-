@@ -181,9 +181,7 @@ public static class ClipboardFormatter
         {
             try
             {
-                var data = new System.Windows.DataObject();
-                data.SetText(text, System.Windows.TextDataFormat.UnicodeText);
-                WpfClipboard.SetDataObject(data, true);
+                WpfClipboard.SetDataObject(text, true);
                 return true;
             }
             catch

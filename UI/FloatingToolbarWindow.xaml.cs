@@ -26,6 +26,8 @@ public partial class FloatingToolbarWindow : Window
     private readonly Action<string?> _openStudioCallback;
     private readonly DispatcherTimer _focusGuardTimer;
     private readonly DispatcherTimer _idleTimer;
+    private double _cachedScaleX = 1.0;
+    private double _cachedScaleY = 1.0;
 
     public FloatingToolbarWindow(Action<string?> openStudioCallback)
     {
@@ -69,6 +71,8 @@ public partial class FloatingToolbarWindow : Window
         var dpi = VisualTreeHelper.GetDpi(this);
         double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
         double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        _cachedScaleX = scaleX;
+        _cachedScaleY = scaleY;
 
         double dipX = screenX / scaleX;
         double dipY = screenY / scaleY;
@@ -115,12 +119,8 @@ public partial class FloatingToolbarWindow : Window
     public bool IsPointInside(int screenX, int screenY)
     {
         if (!IsVisible) return false;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
-        double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
-
-        double x = screenX / scaleX;
-        double y = screenY / scaleY;
+        double x = screenX / _cachedScaleX;
+        double y = screenY / _cachedScaleY;
 
         return x >= Left && x <= Left + ActualWidth && y >= Top && y <= Top + ActualHeight;
     }

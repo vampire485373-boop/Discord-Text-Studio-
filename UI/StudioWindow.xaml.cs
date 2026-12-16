@@ -73,12 +73,17 @@ public partial class StudioWindow : Window
         {
             if (IsVisible)
             {
+                UpdatePreview();
                 UpdateDiscordStatus();
                 _statusTimer.Start();
             }
             else
             {
                 _statusTimer.Stop();
+                _previewDebounceTimer.Stop();
+                PreviewRichBox.Document = new System.Windows.Documents.FlowDocument();
+                _lastRenderedText = null;
+                DiscordTextStudio.Native.Win32.TrimWorkingSet();
             }
         };
     }

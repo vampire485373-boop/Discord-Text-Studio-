@@ -57,7 +57,6 @@ public partial class App : System.Windows.Application
 
         SettingsService.Load();
 
-        _studioWindow = new StudioWindow(ExitApp);
         _floatingToolbar = new FloatingToolbarWindow(text => OpenStudio(text));
         _trayPopup = new TrayPopupWindow(openProfile => OpenStudio(openProfile: openProfile), CheckUpdatesFromTrayAsync, ExitApp);
 
@@ -74,6 +73,10 @@ public partial class App : System.Windows.Application
         if (!startInTray)
         {
             OpenStudio();
+        }
+        else
+        {
+            Win32.TrimWorkingSet();
         }
 
         _ = CheckUpdatesInBackgroundAsync();
@@ -385,23 +388,28 @@ public partial class App : System.Windows.Application
         return Win32.CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
     }
 
+    private StudioWindow EnsureStudioWindow()
+    {
+        return _studioWindow ??= new StudioWindow(ExitApp);
+    }
+
     private void OpenStudio(string? prefillText = null, bool openProfile = false)
     {
-        if (_studioWindow == null) return;
-        _studioWindow.SyncSettingsState();
+        var studio = EnsureStudioWindow();
+        studio.SyncSettingsState();
         if (openProfile)
         {
-            _studioWindow.SelectProfileSection();
+            studio.SelectProfileSection();
         }
         if (!string.IsNullOrEmpty(prefillText))
         {
-            _studioWindow.LoadText(prefillText);
+            studio.LoadText(prefillText);
         }
-        if (!_studioWindow.IsVisible)
-            _studioWindow.Show();
-        if (_studioWindow.WindowState == WindowState.Minimized)
-            _studioWindow.WindowState = WindowState.Normal;
-        _studioWindow.Activate();
+        if (!studio.IsVisible)
+            studio.Show();
+        if (studio.WindowState == WindowState.Minimized)
+            studio.WindowState = WindowState.Normal;
+        studio.Activate();
     }
 
     private async Task CheckUpdatesFromTrayAsync()
