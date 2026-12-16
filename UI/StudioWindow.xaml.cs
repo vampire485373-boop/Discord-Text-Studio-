@@ -44,6 +44,7 @@ public partial class StudioWindow : Window
     private readonly DispatcherTimer _gifAnimTimer;
     private List<BitmapFrame>? _gifPreviewFrames;
     private int _gifFrameIndex;
+    private CancellationTokenSource? _aiCts;
 
     public StudioWindow(Action shutdownApp)
     {
@@ -110,6 +111,23 @@ public partial class StudioWindow : Window
 
         ProfileNameBox.Text = SettingsService.Current.ProfileName;
         BotBadgeCheck.IsChecked = SettingsService.Current.ShowBotBadge;
+
+        AiPreserveWordsCheck.IsChecked = SettingsService.Current.AiPreserveWords;
+        AiModelBox.Text = SettingsService.Current.AiModel;
+        AiEndpointBox.Text = SettingsService.Current.AiCustomEndpoint;
+        AiTrainingBox.Text = SettingsService.Current.AiCustomTrainingPrompt;
+        AiKeyBox.Password = SettingsService.GetAiApiKey();
+        foreach (ComboBoxItem item in AiProviderCombo.Items)
+        {
+            if (string.Equals(item.Tag as string, SettingsService.Current.AiProvider, StringComparison.OrdinalIgnoreCase))
+            {
+                AiProviderCombo.SelectedItem = item;
+                break;
+            }
+        }
+        AiEndpointRow.Visibility = string.Equals(SettingsService.Current.AiProvider, "Custom", StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     public void SelectProfileSection()
@@ -128,6 +146,7 @@ public partial class StudioWindow : Window
         _statusTimer.Stop();
         _previewDebounceTimer.Stop();
         StopAndClearGifPreview();
+        _aiCts?.Cancel();
         _toastCts?.Cancel();
         base.OnClosing(e);
     }
@@ -165,6 +184,7 @@ public partial class StudioWindow : Window
         DeckFormat.Visibility = NavFormat.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeckAnsi.Visibility = NavAnsi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeckTemplates.Visibility = NavTemplates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeckEvents.Visibility = NavEvents.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeckWebhook.Visibility = NavWebhook.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeckProfile.Visibility = NavProfile.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeckSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -172,6 +192,7 @@ public partial class StudioWindow : Window
         UIElement? active = NavFormat.IsChecked == true ? DeckFormat
             : NavAnsi.IsChecked == true ? DeckAnsi
             : NavTemplates.IsChecked == true ? DeckTemplates
+            : NavEvents.IsChecked == true ? DeckEvents
             : NavWebhook.IsChecked == true ? DeckWebhook
             : NavProfile.IsChecked == true ? DeckProfile
             : DeckSettings;
@@ -865,6 +886,200 @@ public partial class StudioWindow : Window
         {
             LoadText(text);
             _ = ShowToastAsync("Восстановлено из истории");
+        }
+    }
+
+    private EventStylePreset GetSelectedEventPreset()
+    {
+        if (EventPresetCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag
+            && Enum.TryParse<EventStylePreset>(tag, out var preset))
+            return preset;
+        return EventStylePreset.Dispatch;
+    }
+
+    private void OnAutoFormatEventClick(object sender, RoutedEventArgs e)
+    {
+        var raw = EditorBox.Text;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            _ = ShowToastAsync("Вставь текст сводки в редактор", isError: true);
+            return;
+        }
+
+        var preset = GetSelectedEventPreset();
+        bool boldTheses = EventBoldThesesCheck.IsChecked == true;
+        var formatted = EventMasterService.AutoFormatEvent(raw, preset, boldTheses);
+        LoadText(formatted);
+        _ = ShowToastAsync("Сводка оформлена!");
+    }
+
+    private void OnToggleEventFieldsClick(object sender, RoutedEventArgs e)
+    {
+        AiConfigPanel.Visibility = Visibility.Collapsed;
+        EventFieldsPanel.Visibility = EventFieldsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnBuildEventFromFieldsClick(object sender, RoutedEventArgs e)
+    {
+        var built = EventMasterService.BuildFromFields(
+            EventHeadBox.Text,
+            EventMetaBox.Text,
+            EventLeadBox.Text,
+            EventBodyBox.Text,
+            GetSelectedEventPreset(),
+            EventBoldThesesCheck.IsChecked == true);
+
+        if (string.IsNullOrWhiteSpace(built))
+        {
+            _ = ShowToastAsync("Заполни хотя бы заголовок или текст", isError: true);
+            return;
+        }
+
+        LoadText(built);
+        EventFieldsPanel.Visibility = Visibility.Collapsed;
+        _ = ShowToastAsync("Ивент-пост собран!");
+    }
+
+    private void OnSplitEventClick(object sender, RoutedEventArgs e)
+    {
+        EventChunksPanel.Children.Clear();
+        var text = EditorBox.Text;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            EventChunksPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var chunks = EventMasterService.SplitForDiscord(text, 1950);
+        if (chunks.Count <= 1)
+        {
+            EventChunksPanel.Visibility = Visibility.Collapsed;
+            _ = ShowToastAsync("Текст уже помещается в 1 сообщение (<= 1950 симв.)");
+            return;
+        }
+
+        var btnStyle = (Style)FindResource("ToolBtn");
+        for (int i = 0; i < chunks.Count; i++)
+        {
+            int partNum = i + 1;
+            string partText = chunks[i];
+            var btn = new System.Windows.Controls.Button
+            {
+                Style = btnStyle,
+                Padding = new Thickness(9, 4, 9, 4),
+                Content = $"Копировать {partNum}/{chunks.Count} ({partText.Length})",
+                ToolTip = "Скопировать эту часть в буфер (ПКМ: сразу вставить в Discord)"
+            };
+            btn.Click += async (_, _) =>
+            {
+                await ClipboardFormatter.TrySetClipboardTextAsync(partText);
+                _ = ShowToastAsync($"Часть {partNum}/{chunks.Count} скопирована!");
+            };
+            btn.MouseRightButtonUp += async (_, _) =>
+            {
+                var hwnd = DiscordDetector.FindAnyDiscordWindow();
+                if (hwnd != null)
+                {
+                    await ClipboardFormatter.PasteTextIntoDiscordAsync(hwnd.Value, partText);
+                    _ = ShowToastAsync($"Часть {partNum}/{chunks.Count} вставлена в Discord!");
+                }
+            };
+            EventChunksPanel.Children.Add(btn);
+        }
+        EventChunksPanel.Visibility = Visibility.Visible;
+        _ = ShowToastAsync($"Разбито на {chunks.Count} части(ей)");
+    }
+
+    private void OnToggleAiConfigClick(object sender, RoutedEventArgs e)
+    {
+        EventFieldsPanel.Visibility = Visibility.Collapsed;
+        AiConfigPanel.Visibility = AiConfigPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnAiProviderChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (AiProviderCombo.SelectedItem is ComboBoxItem item && item.Tag is string provider)
+        {
+            AiModelBox.Text = EventMasterService.GetDefaultModel(provider);
+            AiEndpointRow.Visibility = string.Equals(provider, "Custom", StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private void SaveCurrentAiConfigFromInputs()
+    {
+        var provider = (AiProviderCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Gemini";
+        SettingsService.Current.AiProvider = provider;
+        SettingsService.Current.AiModel = string.IsNullOrWhiteSpace(AiModelBox.Text)
+            ? EventMasterService.GetDefaultModel(provider)
+            : AiModelBox.Text.Trim();
+        SettingsService.Current.AiCustomEndpoint = AiEndpointBox.Text?.Trim() ?? string.Empty;
+        SettingsService.Current.AiCustomTrainingPrompt = AiTrainingBox.Text?.Trim() ?? string.Empty;
+        SettingsService.Current.AiPreserveWords = AiPreserveWordsCheck.IsChecked == true;
+        SettingsService.SetAiApiKey(AiKeyBox.Password);
+    }
+
+    private void OnSaveAiConfigClick(object sender, RoutedEventArgs e)
+    {
+        SaveCurrentAiConfigFromInputs();
+        AiConfigPanel.Visibility = Visibility.Collapsed;
+        _ = ShowToastAsync("Ключ (DPAPI) и обучение ИИ сохранены!");
+    }
+
+    private async void OnAiFormatEventClick(object sender, RoutedEventArgs e)
+    {
+        if (_aiCts != null)
+        {
+            _aiCts.Cancel();
+            return;
+        }
+
+        SaveCurrentAiConfigFromInputs();
+        var raw = EditorBox.Text;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            _ = ShowToastAsync("Вставь исходный текст в редактор", isError: true);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SettingsService.GetAiApiKey()) &&
+            !string.Equals(SettingsService.Current.AiProvider, "Custom", StringComparison.OrdinalIgnoreCase))
+        {
+            AiConfigPanel.Visibility = Visibility.Visible;
+            _ = ShowToastAsync("Сначала вставь API-ключ в настройках ИИ", isError: true);
+            return;
+        }
+
+        _aiCts = new CancellationTokenSource();
+        AiFormatBtnText.Text = "ИИ оформляет... (отмена)";
+        try
+        {
+            var res = await EventMasterService.FormatWithAiAsync(
+                raw,
+                GetSelectedEventPreset(),
+                AiPreserveWordsCheck.IsChecked == true,
+                AiTrainingBox.Text,
+                _aiCts.Token);
+
+            if (res.Success)
+            {
+                SettingsService.AddHistory(raw);
+                RefreshHistoryCombo();
+                LoadText(res.Output);
+                _ = ShowToastAsync("ИИ оформил пост!");
+            }
+            else
+            {
+                _ = ShowToastAsync(res.ErrorMessage, isError: true);
+            }
+        }
+        finally
+        {
+            _aiCts?.Dispose();
+            _aiCts = null;
+            AiFormatBtnText.Text = "Оформить через ИИ";
         }
     }
 

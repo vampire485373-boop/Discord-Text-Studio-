@@ -416,6 +416,7 @@
             <button class="btn" data-preset="changelog">🛠 Патч-ноут</button>
             <button class="btn" data-preset="recruit">👥 Набор</button>
             <button class="btn" data-preset="event">🎉 Ивент</button>
+            <button class="btn" id="btnAutoDispatch" title="Автоматически оформить текст в ивент-сводку (Заголовок, -# мета, *лид*, >>> пункты)">⚡ Авто-сводка</button>
             <button class="btn" id="btnExportTpl">📤 Экспорт</button>
             <button class="btn" id="btnImportTpl">📥 Импорт</button>
             <input type="file" id="importTplFile" accept=".json,application/json" class="hidden" />
@@ -1001,6 +1002,53 @@
 
       return encodeGif89a(frames, width, height, 5);
     }
+
+    document.getElementById('btnAutoDispatch').addEventListener('click', () => {
+      const raw = (editor.value || '').replace(/\r\n/g, '\n');
+      const lines = raw.split('\n');
+      let i = 0;
+      while (i < lines.length && !lines[i].trim()) i++;
+      if (i >= lines.length) { showToast('Вставь текст сводки в редактор'); return; }
+
+      const stripOuter = s => s.replace(/^#{1,3}\s+/, '').replace(/^\*{1,3}|\*{1,3}$/g, '').trim();
+      const head = stripOuter(lines[i++]);
+      const meta = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        if (!cur) { i++; if (meta.length) break; continue; }
+        const col = cur.indexOf(':');
+        if (cur.startsWith('-#') || (col >= 2 && col <= 28 && cur.length <= 120 && !cur.slice(0, col).includes('.'))) {
+          meta.push(cur.startsWith('-#') ? cur.slice(2).trim() : cur);
+          i++;
+        } else break;
+      }
+      while (i < lines.length && !lines[i].trim()) i++;
+      const rest = lines.slice(i);
+      let lead = '';
+      let body = rest;
+      if (rest.length > 0 && !/^(—|-|•|\*)\s+/.test(rest[0].trim())) {
+        const para = [];
+        let p = 0;
+        while (p < rest.length && rest[p].trim()) {
+          if (/^(—|-|•|\*)\s+/.test(rest[p].trim()) && para.length) break;
+          para.push(rest[p].trim()); p++;
+        }
+        while (p < rest.length && !rest[p].trim()) p++;
+        if (p < rest.length) { lead = stripOuter(para.join(' ')); body = rest.slice(p); }
+      }
+      const out = [`***${head}***`];
+      if (meta.length) { out.push(''); meta.forEach(m => out.push(`-# ${m}`)); }
+      if (lead) { out.push(''); out.push(`*${lead}*`); }
+      const bodyClean = body.map(l => l.replace(/^>>>\s*/, '').replace(/^>\s*/, '').replace(/^(\s*(?:—|-|•)\s+)([^:\n]{2,65}):/, (_, b, t) => `${b}**${t.trim()}:**`));
+      if (bodyClean.some(l => l.trim())) {
+        if (!lead) out.push('');
+        out.push(`>>> ${bodyClean[0]}`);
+        for (let k = 1; k < bodyClean.length; k++) out.push(bodyClean[k]);
+      }
+      editor.value = out.join('\n').trim();
+      updatePreview();
+      showToast('Сводка оформлена!');
+    });
 
     document.getElementById('btnGifDownload').addEventListener('click', () => {
       const blob = buildRainbowGifBlob();

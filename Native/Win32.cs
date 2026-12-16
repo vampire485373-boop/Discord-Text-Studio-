@@ -371,4 +371,87 @@ internal static class Win32
         }
         catch { }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DATA_BLOB
+    {
+        public int cbData;
+        public IntPtr pbData;
+    }
+
+    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CryptProtectData(
+        ref DATA_BLOB pDataIn,
+        string? szDataDescr,
+        IntPtr pOptionalEntropy,
+        IntPtr pvReserved,
+        IntPtr pPromptStruct,
+        uint dwFlags,
+        out DATA_BLOB pDataOut);
+
+    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CryptUnprotectData(
+        ref DATA_BLOB pDataIn,
+        IntPtr ppszDataDescr,
+        IntPtr pOptionalEntropy,
+        IntPtr pvReserved,
+        IntPtr pPromptStruct,
+        uint dwFlags,
+        out DATA_BLOB pDataOut);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr hMem);
+
+    public static string ProtectString(string plain)
+    {
+        if (string.IsNullOrEmpty(plain)) return string.Empty;
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(plain);
+        var inHandle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+        var inBlob = new DATA_BLOB { cbData = bytes.Length, pbData = inHandle.AddrOfPinnedObject() };
+        var outBlob = default(DATA_BLOB);
+        try
+        {
+            if (!CryptProtectData(ref inBlob, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0x1, out outBlob))
+                return string.Empty;
+            byte[] cipher = new byte[outBlob.cbData];
+            Marshal.Copy(outBlob.pbData, cipher, 0, cipher.Length);
+            return Convert.ToBase64String(cipher);
+        }
+        finally
+        {
+            inHandle.Free();
+            if (outBlob.pbData != IntPtr.Zero) LocalFree(outBlob.pbData);
+        }
+    }
+
+    public static string UnprotectString(string cipherBase64)
+    {
+        if (string.IsNullOrWhiteSpace(cipherBase64)) return string.Empty;
+        try
+        {
+            byte[] cipher = Convert.FromBase64String(cipherBase64);
+            var inHandle = GCHandle.Alloc(cipher, GCHandleType.Pinned);
+            var inBlob = new DATA_BLOB { cbData = cipher.Length, pbData = inHandle.AddrOfPinnedObject() };
+            var outBlob = default(DATA_BLOB);
+            try
+            {
+                if (!CryptUnprotectData(ref inBlob, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0x1, out outBlob))
+                    return string.Empty;
+                byte[] plain = new byte[outBlob.cbData];
+                Marshal.Copy(outBlob.pbData, plain, 0, plain.Length);
+                return System.Text.Encoding.UTF8.GetString(plain);
+            }
+            finally
+            {
+                inHandle.Free();
+                if (outBlob.pbData != IntPtr.Zero) LocalFree(outBlob.pbData);
+            }
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
 }

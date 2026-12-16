@@ -27,6 +27,14 @@ public sealed class AppSettings
 
     public List<UserTemplate> CustomTemplates { get; set; } = [];
     public List<string> RecentHistory { get; set; } = [];
+
+    // Event Master & AI settings
+    public string AiProvider { get; set; } = "Gemini";
+    public string AiCustomEndpoint { get; set; } = string.Empty;
+    public string AiModel { get; set; } = "gemini-2.5-flash";
+    public string AiApiKeyEncrypted { get; set; } = string.Empty;
+    public string AiCustomTrainingPrompt { get; set; } = string.Empty;
+    public bool AiPreserveWords { get; set; } = false;
 }
 
 public static class SettingsService
@@ -125,6 +133,17 @@ public static class SettingsService
     {
         Current.CustomTemplates.RemoveAll(
             t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        Save();
+    }
+
+    public static string GetAiApiKey() =>
+        DiscordTextStudio.Native.Win32.UnprotectString(Current.AiApiKeyEncrypted);
+
+    public static void SetAiApiKey(string plainKey)
+    {
+        Current.AiApiKeyEncrypted = string.IsNullOrWhiteSpace(plainKey)
+            ? string.Empty
+            : DiscordTextStudio.Native.Win32.ProtectString(plainKey.Trim());
         Save();
     }
 
